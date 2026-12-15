@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.DS_Store
+
+# data and large outputs
+data/*
+!data/README.md
+results/**/*.npy
+results/**/*.pt
+results/**/*.pkl
+*.ckpt
+wandb/
