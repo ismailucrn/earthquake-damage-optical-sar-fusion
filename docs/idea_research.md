@@ -41,6 +41,9 @@ Küçük bir kapı modeli (lojistik regresyon veya küçük bir MLP), sinyallerd
 Kapı sentetik bozulmalarla (Degradis tarzı) eğitilir. Gerçek kullanımı temsil etmesi için telefonla çekilmiş sayfalardan oluşan bir set üzerinde test edilir (bkz. 4).
 
 ## 3. Yenilik boşluğu (bu kadarına bakıldığında)
+
+> **15 Aralık güncellemesi:** VLD-RAG ve MoR yüzünden yenilik iddiası daraltılmalı. Ayrıntı için: [`literature_scan_2026-12-15.md`](literature_scan_2026-12-15.md).
+
 - **Degradis (13 Aralık 2026):** Sabit füzyonun, iki bileşenden iyi olanını geçemediğini gösteriyor. Bir kapı önermiyor.
 - **RetrievalRouter (EMNLP 2026):** Yönlendirme kararını yalnızca sorgu metnine bakarak veriyor; belgenin durumunu görmüyor.
 - **GQR:** Kalite sinyali kullanmıyor ve bozuk sayfalarda test edilmemiş.
