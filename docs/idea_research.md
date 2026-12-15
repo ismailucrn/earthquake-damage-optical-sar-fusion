@@ -42,7 +42,7 @@ Kapı sentetik bozulmalarla (Degradis tarzı) eğitilir. Gerçek kullanımı tem
 
 ## 3. Yenilik boşluğu (bu kadarına bakıldığında)
 
-> **15 Aralık güncellemesi:** VLD-RAG ve MoR yüzünden yenilik iddiası daraltılmalı. Ayrıntı için: [`literature_scan_2026-12-15.md`](literature_scan_2026-12-15.md).
+> **15 Aralık güncellemesi:** Tam metinler okundu. DVI, sayfa düzeyinde OCR kalite kapısını açıkça gelecek iş olarak bırakıyor. Degradis, sabit füzyonun her koşulda iyi olan bileşenin altında kaldığını gösteriyor. VLD-RAG sabit bir kural kullanıyor. Yenilik iddiası "sayfa durumuna bakan, öğrenilen kapı" olarak daraltıldı. Ayrıntı için: [`literature_scan_2026-12-15.md`](literature_scan_2026-12-15.md).
 
 - **Degradis (13 Aralık 2026):** Sabit füzyonun, iki bileşenden iyi olanını geçemediğini gösteriyor. Bir kapı önermiyor.
 - **RetrievalRouter (EMNLP 2026):** Yönlendirme kararını yalnızca sorgu metnine bakarak veriyor; belgenin durumunu görmüyor.
