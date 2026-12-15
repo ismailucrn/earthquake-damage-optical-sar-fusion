@@ -67,3 +67,10 @@ Temizde metin kazanıyor, bulanıkta görsel. Hangi modalitenin daha iyi olduğu
 Ortamın şu an izin verdiği hostlar: github.com ve arxiv.org. Ayrıca şunlar gerekiyor:
 - `zenodo.org`: skor matrisleri.
 - `huggingface.co` ve dosyaların indirildiği CDN hostları: qrels, sorgular, temiz sayfalar ve shiftproject/tatdqa JPEG'leri.
+
+### Güncelleme (aynı gün)
+- Hugging Face erişimi çalışıyor. Veri setinde şunlar var: shiftproject ve tatdqa'nın bozulmuş JPEG'leri, 8 alt kümenin manifest dosyaları ve look-alike tar dosyası (362 MB). **Skor matrisleri Hugging Face'te yok, yalnızca Zenodo'da.**
+- Zenodo, bulut ortamından gelen istekleri "unusual traffic" gerekçesiyle 403 ile reddediyor. Bu, ortamın ağ ayarından değil, sitenin kendisinden kaynaklanıyor.
+- Seçenekler:
+  - (a) Matris dosyalarını kendi bilgisayarından Zenodo'dan indirip erişilebilir bir yere koymak, örneğin kendi Hugging Face hesabında private bir dataset.
+  - (b) ColPali ve BM25 skorlarını küçük bir alt kümede kendimiz yeniden üretmek. BM25 CPU'da hızlı çalışır; ColPali CPU'da yavaştır.
