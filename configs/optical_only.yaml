@@ -1,0 +1,4 @@
+# I10: unimodal, pre-event optical only (+ footprints). Cannot see damage; learns a building-type prior.
+_base_: baseline.yaml
+model:
+  inputs: [optical, footprint]

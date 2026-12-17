@@ -1,0 +1,18 @@
+# Tiny CPU run to check the pipeline end to end (minutes, not a result).
+_base_: baseline.yaml
+device: cpu
+data:
+  limit: 8
+model:
+  encoder_weights: null
+train:
+  iters: 20
+  batch_size: 2
+  crop_size: 256
+  workers: 0
+  log_every: 5
+  eval_every: 20
+  ckpt_every: 10
+  amp: false
+eval:
+  batch_size: 1

@@ -1,0 +1,7 @@
+# I9: early fusion UNet (optical + SAR + footprint channels), ResNet-34 ImageNet encoder.
+_base_: base.yaml
+model:
+  name: early_fusion
+  inputs: [optical, sar, footprint]
+  encoder: resnet34
+  encoder_weights: imagenet

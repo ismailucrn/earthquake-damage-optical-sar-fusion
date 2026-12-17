@@ -1,0 +1,206 @@
+"""Training and evaluation loops shared by scripts/train.py and scripts/evaluate.py."""
+from __future__ import annotations
+
+import json
+import math
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+from torch.utils.data import DataLoader
+
+from .data.bright import CLASS_NAMES, BrightTiles, load_sar_stats, num_classes, read_split, worker_init_fn
+from .losses import CELovaszLoss
+from .metrics import ConfusionMatrix, building_metrics, building_predictions
+from .models import build_model, count_parameters
+from .utils import git_commit, pick_device, seed_everything, write_json
+
+
+# --------------------------------------------------------------------------- data
+def make_dataset(cfg: dict, split: str, train: bool) -> BrightTiles:
+    d = cfg["data"]
+    ids = read_split(Path(d["splits_dir"]) / f"{split}.txt")
+    if d.get("limit"):
+        ids = ids[: d["limit"]]
+    return BrightTiles(
+        cache_dir=d["cache_dir"],
+        ids=ids,
+        sar_stats=load_sar_stats(d.get("sar_stats") or Path(d["cache_dir"]) / "sar_stats.json"),
+        task=cfg["task"],
+        train=train,
+        crop_size=cfg["train"]["crop_size"] if train else None,
+        seed=cfg["seed"],
+    )
+
+
+def _collate(items: list[dict]) -> dict:
+    out = {k: torch.stack([it[k] for it in items]) for k in items[0] if k != "id"}
+    out["id"] = [it["id"] for it in items]
+    return out
+
+
+def make_loader(ds: BrightTiles, batch_size: int, shuffle: bool, workers: int, seed: int) -> DataLoader:
+    g = torch.Generator()
+    g.manual_seed(seed)
+    return DataLoader(
+        ds, batch_size=batch_size, shuffle=shuffle, num_workers=workers, collate_fn=_collate,
+        drop_last=shuffle, pin_memory=torch.cuda.is_available(), generator=g,
+        worker_init_fn=worker_init_fn if workers > 0 else None, persistent_workers=workers > 0,
+    )
+
+
+def to_device(batch: dict, device: torch.device) -> dict:
+    return {k: (v.to(device, non_blocking=True) if torch.is_tensor(v) else v) for k, v in batch.items()}
+
+
+# --------------------------------------------------------------------------- eval
+@torch.no_grad()
+def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings: bool = False) -> dict:
+    """Pixel metrics on target pixels + building-level metrics; optional per-building arrays."""
+    model.eval()
+    k = num_classes(task)
+    cm = ConfusionMatrix(k)
+    b_gt, b_pred, b_probs, b_area, b_tile = [], [], [], [], []
+    n_tiles, t0 = 0, time.perf_counter()
+    for batch in loader:
+        batch = to_device(batch, device)
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp and device.type == "cuda"):
+            logits = model(batch)
+        probs = F.softmax(logits.float(), dim=1)
+        pred = probs.argmax(1)
+        cm.update(pred.cpu().numpy(), batch["target"].cpu().numpy())
+        probs_np, label_np = probs.cpu().numpy(), batch["label"].cpu().numpy()
+        for i in range(probs_np.shape[0]):
+            b = building_predictions(probs_np[i], label_np[i], task)
+            b_gt.append(b["gt"]), b_pred.append(b["pred"]), b_probs.append(b["mean_probs"]), b_area.append(b["area"])
+            b_tile.extend([batch["id"][i]] * len(b["gt"]))
+        n_tiles += probs_np.shape[0]
+    gt, pred = np.concatenate(b_gt), np.concatenate(b_pred)
+    out = {
+        "pixel": cm.compute(CLASS_NAMES[task]),
+        "building": building_metrics(gt, pred),
+        "n_tiles": n_tiles,
+        "seconds": time.perf_counter() - t0,
+    }
+    if keep_buildings:
+        out["_buildings"] = {
+            "gt": gt, "pred": pred, "mean_probs": np.concatenate(b_probs),
+            "area": np.concatenate(b_area), "tile": np.asarray(b_tile),
+        }
+    model.train()
+    return out
+
+
+# --------------------------------------------------------------------------- train
+def _lr_lambda(warmup: int, total: int, min_ratio: float):
+    def f(it: int) -> float:
+        if it < warmup:
+            return (it + 1) / max(warmup, 1)
+        p = (it - warmup) / max(total - warmup, 1)
+        return min_ratio + (1 - min_ratio) * 0.5 * (1 + math.cos(math.pi * min(p, 1.0)))
+    return f
+
+
+def _save(path: Path, state: dict) -> None:
+    tmp = path.with_suffix(".tmp")
+    torch.save(state, tmp)
+    tmp.replace(path)
+
+
+def train(cfg: dict, run_dir: str | Path) -> dict:
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    seed_everything(cfg["seed"])
+    device = pick_device(cfg.get("device", "auto"))
+    tc = cfg["train"]
+    amp = bool(tc.get("amp", True)) and device.type == "cuda"
+
+    train_ds = make_dataset(cfg, "train", train=True)
+    val_ds = make_dataset(cfg, "val", train=False)
+    train_dl = make_loader(train_ds, tc["batch_size"], True, tc.get("workers", 2), cfg["seed"])
+    val_dl = make_loader(val_ds, cfg["eval"]["batch_size"], False, tc.get("workers", 2), cfg["seed"])
+
+    k = num_classes(cfg["task"])
+    model = build_model(cfg["model"], k).to(device)
+    criterion = CELovaszLoss(tc.get("lovasz_weight", 0.75), class_weights=tc.get("class_weights")).to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc.get("weight_decay", 1e-2))
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt, _lr_lambda(tc.get("warmup_iters", 200), tc["iters"], tc.get("min_lr_ratio", 0.01)))
+    scaler = torch.amp.GradScaler("cuda", enabled=amp)
+
+    meta = {"config": cfg, "git_commit": git_commit(), "device": str(device),
+            "params": count_parameters(model), "n_train": len(train_ds), "n_val": len(val_ds)}
+    write_json(run_dir / "run_meta.json", meta)
+
+    it, best, best_it = 0, -1.0, -1
+    last = run_dir / "last.pt"
+    if last.exists():  # resume after a Kaggle/Colab interruption
+        st = torch.load(last, map_location=device, weights_only=False)
+        model.load_state_dict(st["model"]), opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"]), scaler.load_state_dict(st["scaler"])
+        it, best, best_it = st["iter"], st["best"], st["best_iter"]
+        train_ds.rng = np.random.default_rng(cfg["seed"] + it)
+        print(f"resumed from iter {it} (best val mIoU {best:.4f} @ {best_it})")
+
+    log = open(run_dir / "log.jsonl", "a")
+    model.train()
+    t0, running = time.perf_counter(), []
+    while it < tc["iters"]:
+        for batch in train_dl:
+            if it >= tc["iters"]:
+                break
+            batch = to_device(batch, device)
+            with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+                logits = model(batch)
+                loss = criterion(logits.float(), batch["target"])
+            opt.zero_grad(set_to_none=True)
+            scaler.scale(loss).backward()
+            scaler.step(opt)
+            scaler.update()
+            sched.step()
+            it += 1
+            running.append(loss.item())
+
+            if it % tc.get("log_every", 50) == 0:
+                rec = {"iter": it, "loss": float(np.mean(running)), "lr": sched.get_last_lr()[0],
+                       "sec": round(time.perf_counter() - t0, 1)}
+                print(json.dumps(rec), flush=True)
+                log.write(json.dumps(rec) + "\n"), log.flush()
+                running = []
+
+            if it % tc.get("eval_every", 500) == 0 or it == tc["iters"]:
+                res = evaluate(model, val_dl, device, cfg["task"], amp)
+                miou = res["pixel"]["mIoU"]
+                rec = {"iter": it, "val_mIoU": miou, "val_building_macro_F1": res["building"]["macro_F1"],
+                       "val_IoU": res["pixel"]["IoU"]}
+                print(json.dumps(rec), flush=True)
+                log.write(json.dumps(rec) + "\n"), log.flush()
+                if miou > best:
+                    best, best_it = miou, it
+                    _save(run_dir / "best.pt", {"model": model.state_dict(), "iter": it, "val_mIoU": miou})
+
+            if it % tc.get("ckpt_every", 500) == 0 or it == tc["iters"]:
+                _save(last, {"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                             "scaler": scaler.state_dict(), "iter": it, "best": best, "best_iter": best_it})
+    log.close()
+
+    summary = {"best_val_mIoU": best, "best_iter": best_it, "iters": it,
+               "train_minutes": round((time.perf_counter() - t0) / 60, 2), **meta}
+    write_json(run_dir / "train_summary.json", summary)
+    return summary
+
+
+def load_for_eval(run_dir: str | Path, ckpt: str = "best.pt", device: str = "auto"):
+    run_dir = Path(run_dir)
+    meta = json.loads((run_dir / "run_meta.json").read_text())
+    cfg = meta["config"]
+    dev = pick_device(device)
+    mcfg = dict(cfg["model"])
+    mcfg["encoder_weights"] = None  # weights come from the checkpoint
+    model = build_model(mcfg, num_classes(cfg["task"])).to(dev)
+    st = torch.load(run_dir / ckpt, map_location=dev, weights_only=False)
+    model.load_state_dict(st["model"])
+    model.eval()
+    return model, cfg, dev

@@ -1,0 +1,4 @@
+# I10: unimodal, post-event SAR only (+ known footprints).
+_base_: baseline.yaml
+model:
+  inputs: [sar, footprint]
