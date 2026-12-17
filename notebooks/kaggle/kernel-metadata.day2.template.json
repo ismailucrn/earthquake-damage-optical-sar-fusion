@@ -1,0 +1,15 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-day2-runs",
+  "title": "BRIGHT Turkey day2 runs",
+  "code_file": "day2_runs.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline"
+  ],
+  "competition_sources": []
+}
