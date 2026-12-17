@@ -1,8 +1,8 @@
-"""Download only the Turkey 2023 tiles of BRIGHT from Zenodo.
+"""Download only the Turkey 2023 tiles of BRIGHT (Hugging Face mirror or Zenodo).
 
 Default mode reads each zip's central directory over HTTP range requests
 (``remotezip``) and pulls only the members whose name contains the Turkey
-prefix, about 3 GB instead of 11.3 GB. ``--full`` streams the whole zip to
+prefix: 1,114 tiles, about 5.9 GB uncompressed instead of 13.2 GB of zips. ``--full`` streams the whole zip to
 disk first and then extracts the Turkey members (use this on Kaggle/Colab
 if range requests fail).
 
@@ -11,7 +11,7 @@ Output layout (what prepare_cache.py expects):
     <out>/post-event/turkey-earthquake_XXXXXXXX_post_disaster.tif
     <out>/target/turkey-earthquake_XXXXXXXX_building_damage.tif
 
-Run on the Mac or on Kaggle/Colab; the cloud Claude sandbox cannot reach Zenodo.
+Run on the Mac or on Kaggle/Colab; the cloud Claude sandbox cannot reach Zenodo or HF.
     python scripts/download_bright_turkey.py --out data/raw --list-only
     python scripts/download_bright_turkey.py --out data/raw
 """
@@ -24,7 +24,12 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-ZENODO = "https://zenodo.org/records/14619797/files/{name}?download=1"
+SOURCES = {
+    # Hugging Face mirror of the same zips; supports range requests and is the default
+    # because Zenodo answers 403 ("unusual traffic") to Kaggle and some home networks.
+    "hf": "https://huggingface.co/datasets/Kullervo/BRIGHT/resolve/main/{name}",
+    "zenodo": "https://zenodo.org/records/14619797/files/{name}?download=1",
+}
 ZIPS = {"pre-event": "pre-event.zip", "post-event": "post-event.zip", "target": "target.zip"}
 PREFIX = "turkey-earthquake"
 
@@ -92,6 +97,7 @@ def main() -> None:
     ap.add_argument("--out", default="data/raw")
     ap.add_argument("--prefix", default=PREFIX)
     ap.add_argument("--only", choices=list(ZIPS), nargs="*", help="subset of archives (default: all)")
+    ap.add_argument("--source", choices=list(SOURCES), default="hf", help="download mirror (default: hf)")
     ap.add_argument("--list-only", action="store_true", help="print member counts and sizes, download nothing")
     ap.add_argument("--full", action="store_true", help="download whole zips instead of range requests")
     ap.add_argument("--keep-zip", action="store_true", help="with --full, keep the zip after extraction")
@@ -102,7 +108,7 @@ def main() -> None:
     for kind in ["target", "post-event", "pre-event"]:
         if args.only and kind not in args.only:
             continue
-        url = ZENODO.format(name=ZIPS[kind])
+        url = SOURCES[args.source].format(name=ZIPS[kind])
         if args.full:
             full_mode(kind, url, out, args.prefix, args.keep_zip)
         else:
