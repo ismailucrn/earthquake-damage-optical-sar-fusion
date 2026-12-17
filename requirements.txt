@@ -1,2 +1,10 @@
-# Placeholder; netleşince doldurulacak.
-numpy
+numpy>=1.26
+scipy>=1.11
+torch>=2.2
+torchvision>=0.17
+segmentation-models-pytorch>=0.3.3
+PyYAML>=6.0
+tifffile>=2024.1
+imagecodecs>=2024.1     # LZW/deflate GeoTIFF decoding for tifffile
+remotezip>=0.12         # selective download from Zenodo
+pytest>=8.0

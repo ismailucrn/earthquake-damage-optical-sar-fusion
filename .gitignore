@@ -19,3 +19,4 @@ wandb/
 *.pth
 *.tif
 *.zip
+results/**/*.npz
