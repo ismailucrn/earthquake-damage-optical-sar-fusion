@@ -36,14 +36,21 @@ Kullanıcıyla **Türkçe** konuşulur. Kod, değişken adları, commit mesajlar
 
 - Türkiye: ~1.114 karo (BRIGHT toplamı 4.246), ~135k bina, 0.3–0.35 m, 1024×1024. *Sayılar veri inince doğrulanacak.*
 - Dosya adı biçimi: `<olay>_<no>_pre_disaster.tif`, `_post_disaster.tif`, `_building_damage.tif`.
-  Türkiye öneki (ör. `turkey-earthquake`) **ilk iş** zip içeriğinden kontrol edilir ve buraya yazılır.
+  Türkiye öneki **`turkey-earthquake_`** (BRIGHT bölünme listelerinden doğrulandı, ör. `turkey-earthquake_00000001`).
 - **İndirme sırası:** (1) `remotezip` ile HTTP range isteği, yalnız Türkiye dosyaları;
   (2) olmazsa tam zip Kaggle/Colab'a indirilip Türkiye dışı silinir; (3) yedek: HF `Kullervo/BRIGHT`.
-- **Bölünme:** BRIGHT reposunun `standard_ML` train/val/test listeleri Türkiye'ye filtrelenir.
+- **Bölünme:** BRIGHT reposunun `standard_ML` train/val/test listeleri Türkiye'ye filtrelendi:
+  **777 / 113 / 224 karo** (`data/splits/`, `scripts/make_splits.py`, BRIGHT commit `5926914`).
   Zaman kalırsa şehir bazlı bölme ek kontrol olarak koşulur.
 - **Hazırlık:** SAR için log dönüşümü + **eğitim setinden** hesaplanan normalizasyon (karo başına değil).
-  Optik için ImageNet normalizasyonu. Ayak izi maskesi = etiket > 0; bina düzeyi değerlendirme için
-  bağlantılı bileşenler. Eğitimde 512×512 rastgele kırpım; değerlendirmede tam karo, kayan pencere.
+  Optik için ImageNet normalizasyonu. Ayak izi maskesi = etiket > 0 ve modele **ayrı bir girdi kanalı** olarak verilir. Bina düzeyi
+  değerlendirme için her hasar sınıfının bağlantılı bileşenleri (değen ama farklı etiketli binalar ayrı kalır).
+  Eğitimde 512×512 rastgele kırpım + çevirme/döndürme; değerlendirmede tam 1024×1024 karo (UNet tam evrişimli,
+  kayan pencere gerekmiyor).
+- **Görev (`task`):** `footprint` (varsayılan): yalnız ayak izi pikselleri üzerinde 3 sınıf (sağlam, hasarlı,
+  yıkılmış), arka plan yok sayılır. `full`: BRIGHT'ın 4 sınıflı kurulumu (karşılaştırma için).
+- **Önbellek:** `scripts/prepare_cache.py` her karo için bir `.npz` (`pre`, `post`, `label`), yalnız train'den
+  `sar_stats.json` ve sayıları doğrulamak için `data_report.json` yazar.
 - **Lisans:** Optik ve etiketler CC-BY-NC-4.0, SAR CC-BY-4.0. Repoya **veri konmaz**; yalnız
   indirme betikleri, bölünme listeleri ve demo için en fazla 2–3 örnek karo (lisans atfıyla).
 
