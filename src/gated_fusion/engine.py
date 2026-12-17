@@ -11,6 +11,7 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
+from .corruptions import CorruptionAugment, SarScale, apply_corruption
 from .data.bright import CLASS_NAMES, BrightTiles, load_sar_stats, num_classes, read_split, worker_init_fn
 from .losses import CELovaszLoss
 from .metrics import ConfusionMatrix, building_metrics, building_predictions
@@ -27,7 +28,7 @@ def make_dataset(cfg: dict, split: str, train: bool) -> BrightTiles:
     return BrightTiles(
         cache_dir=d["cache_dir"],
         ids=ids,
-        sar_stats=load_sar_stats(d.get("sar_stats") or Path(d["cache_dir"]) / "sar_stats.json"),
+        sar_stats=load_sar_stats(sar_stats_path(cfg)),
         task=cfg["task"],
         train=train,
         crop_size=cfg["train"]["crop_size"] if train else None,
@@ -57,17 +58,38 @@ def to_device(batch: dict, device: torch.device) -> dict:
 
 # --------------------------------------------------------------------------- eval
 @torch.no_grad()
-def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings: bool = False) -> dict:
-    """Pixel metrics on target pixels + building-level metrics; optional per-building arrays."""
+def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings: bool = False,
+             corruption: dict | None = None, sar_scale: SarScale | None = None, seed: int = 0) -> dict:
+    """Pixel metrics on target pixels + building-level metrics; optional per-building arrays.
+
+    ``corruption`` = {"kind": ..., "severity": ...} applies a deterministic test-time
+    corruption (seeded per batch, so every model sees identical corrupted inputs).
+    """
     model.eval()
+    gate_w = []
+    prev_optical = None
     k = num_classes(task)
     cm = ConfusionMatrix(k)
     b_gt, b_pred, b_probs, b_area, b_tile = [], [], [], [], []
     n_tiles, t0 = 0, time.perf_counter()
-    for batch in loader:
+    for bi, batch in enumerate(loader):
         batch = to_device(batch, device)
+        if corruption and corruption["kind"] != "clean":
+            other = None
+            if corruption["kind"] == "optical_swap":
+                if batch["optical"].shape[0] >= 2:
+                    other = torch.roll(batch["optical"], 1, dims=0)
+                elif prev_optical is not None and prev_optical.shape == batch["optical"].shape:
+                    other = prev_optical
+                else:  # first single-tile batch: rotated copy stands in for a wrong tile
+                    other = torch.rot90(batch["optical"], 2, dims=(-2, -1))
+            prev_optical = batch["optical"]
+            batch = apply_corruption(batch, corruption["kind"], corruption["severity"], sar_scale,
+                                     seed=seed * 100003 + bi, other_optical=other)
         with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp and device.type == "cuda"):
             logits = model(batch)
+        if getattr(model, "last_weights", None) is not None:
+            gate_w.append(model.last_weights.float().cpu())
         probs = F.softmax(logits.float(), dim=1)
         pred = probs.argmax(1)
         cm.update(pred.cpu().numpy(), batch["target"].cpu().numpy())
@@ -84,6 +106,9 @@ def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings
         "n_tiles": n_tiles,
         "seconds": time.perf_counter() - t0,
     }
+    if gate_w:
+        w = torch.cat(gate_w)
+        out["gate"] = {"w_opt_mean": float(w[:, 0].mean()), "w_sar_mean": float(w[:, 1].mean())}
     if keep_buildings:
         out["_buildings"] = {
             "gt": gt, "pred": pred, "mean_probs": np.concatenate(b_probs),
@@ -123,7 +148,8 @@ def train(cfg: dict, run_dir: str | Path) -> dict:
     val_dl = make_loader(val_ds, cfg["eval"]["batch_size"], False, tc.get("workers", 2), cfg["seed"])
 
     k = num_classes(cfg["task"])
-    model = build_model(cfg["model"], k).to(device)
+    model = build_model(cfg["model"], k, sar_stats=train_ds.sar_stats).to(device)
+    augment = CorruptionAugment(tc.get("corruptions"), SarScale.from_stats(train_ds.sar_stats), cfg["seed"])
     criterion = CELovaszLoss(tc.get("lovasz_weight", 0.75), class_weights=tc.get("class_weights")).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc.get("weight_decay", 1e-2))
     sched = torch.optim.lr_scheduler.LambdaLR(
@@ -151,7 +177,7 @@ def train(cfg: dict, run_dir: str | Path) -> dict:
         for batch in train_dl:
             if it >= tc["iters"]:
                 break
-            batch = to_device(batch, device)
+            batch = augment(to_device(batch, device))
             with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
                 logits = model(batch)
                 loss = criterion(logits.float(), batch["target"])
@@ -192,14 +218,24 @@ def train(cfg: dict, run_dir: str | Path) -> dict:
     return summary
 
 
-def load_for_eval(run_dir: str | Path, ckpt: str = "best.pt", device: str = "auto"):
+def sar_stats_path(cfg: dict) -> Path:
+    d = cfg["data"]
+    return Path(d.get("sar_stats") or Path(d["cache_dir"]) / "sar_stats.json")
+
+
+def load_for_eval(run_dir: str | Path, ckpt: str = "best.pt", device: str = "auto", cache_dir: str | None = None):
+    """Rebuild a trained model. ``cache_dir`` points the config at the data on this machine."""
+    from .utils import deep_update
+
     run_dir = Path(run_dir)
     meta = json.loads((run_dir / "run_meta.json").read_text())
     cfg = meta["config"]
+    if cache_dir:
+        cfg = deep_update(cfg, {"data": {"cache_dir": cache_dir, "sar_stats": None}})
     dev = pick_device(device)
     mcfg = dict(cfg["model"])
     mcfg["encoder_weights"] = None  # weights come from the checkpoint
-    model = build_model(mcfg, num_classes(cfg["task"])).to(dev)
+    model = build_model(mcfg, num_classes(cfg["task"]), sar_stats=load_sar_stats(sar_stats_path(cfg))).to(dev)
     st = torch.load(run_dir / ckpt, map_location=dev, weights_only=False)
     model.load_state_dict(st["model"])
     model.eval()

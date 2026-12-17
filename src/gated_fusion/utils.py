@@ -39,12 +39,16 @@ def deep_update(base: dict, override: dict) -> dict:
 
 
 def load_config(path: str | Path, overrides: list[str] | None = None) -> dict[str, Any]:
-    """Load a YAML config; ``_base_`` key chains to a parent file; ``a.b=v`` overrides."""
+    """Load a YAML config; ``_base_`` (file or list of files) gives parents; ``a.b=v`` overrides."""
     path = Path(path)
     cfg = yaml.safe_load(path.read_text()) or {}
-    base = cfg.pop("_base_", None)
-    if base:
-        cfg = deep_update(load_config(path.parent / base), cfg)
+    bases = cfg.pop("_base_", None) or []
+    if isinstance(bases, str):
+        bases = [bases]
+    merged: dict = {}
+    for base in bases:  # later bases override earlier ones; the file itself overrides all
+        merged = deep_update(merged, load_config(path.parent / base))
+    cfg = deep_update(merged, cfg)
     for item in overrides or []:
         key, val = item.split("=", 1)
         node = cfg

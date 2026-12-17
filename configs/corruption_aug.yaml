@@ -1,0 +1,9 @@
+# Shared corruption augmentation; included by every "+aug" config so gated and ungated see the same.
+train:
+  corruptions:
+    sar_shift: {p: 0.3, max_px: 16}
+    sar_speckle: {p: 0.3, looks: [1, 8]}
+    optical_swap: {p: 0.1}
+    optical_cloud: {p: 0.1, max_fraction: 0.5}
+    optical_missing: {p: 0.1}
+    sar_missing: {p: 0.05}

@@ -1,0 +1,2 @@
+# Full model: reliability gate + corruption augmentation.
+_base_: [gated_noaug.yaml, corruption_aug.yaml]

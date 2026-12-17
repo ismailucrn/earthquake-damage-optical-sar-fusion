@@ -1,0 +1,2 @@
+# Early fusion with the same corruption augmentation (robustness reference).
+_base_: [baseline.yaml, corruption_aug.yaml]

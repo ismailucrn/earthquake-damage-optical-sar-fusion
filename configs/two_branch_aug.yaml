@@ -1,0 +1,2 @@
+# I11: two encoders, fixed 0.5/0.5 fusion, WITH corruption augmentation (key ablation row).
+_base_: [two_branch.yaml, corruption_aug.yaml]

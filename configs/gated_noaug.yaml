@@ -1,0 +1,6 @@
+# I11: reliability gate, no corruption augmentation.
+_base_: two_branch.yaml
+model:
+  fusion: gate
+  gate_hidden: 64
+  gate_use_features: true

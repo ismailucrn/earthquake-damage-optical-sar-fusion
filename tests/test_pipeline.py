@@ -25,3 +25,18 @@ def test_train_resume_evaluate(synthetic_data, tmp_path):
     m = json.loads((run / "metrics_test.json").read_text())
     assert 0 <= m["pixel"]["mIoU"] <= 1 and m["building"]["n_buildings"] > 0
     assert (run / "buildings_test.npz").exists()
+
+
+def test_gated_with_augmentation_and_grid(synthetic_data, tmp_path):
+    run = tmp_path / "gated"
+    _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated.yaml", "--run-dir", run, "--set",
+         f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
+         "device=cpu", "model.encoder_weights=null", "train.iters=4", "train.batch_size=2", "train.crop_size=32",
+         "train.workers=0", "train.amp=false", "train.eval_every=4", "train.log_every=2", "eval.batch_size=1")
+    _run(ROOT / "scripts/evaluate_grid.py", "--run", run, "--split", "val", "--device", "cpu",
+         "--only", "clean", "sar_shift_8", "optical_swap", "sar_missing")
+    grid = json.loads((run / "grid_val.json").read_text())
+    assert set(grid) == {"clean", "sar_shift_8", "optical_swap", "sar_missing"}
+    for res in grid.values():
+        assert 0 <= res["pixel"]["mIoU"] <= 1
+        assert abs(res["gate"]["w_opt_mean"] + res["gate"]["w_sar_mean"] - 1) < 1e-5

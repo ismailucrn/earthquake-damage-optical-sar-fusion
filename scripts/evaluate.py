@@ -16,7 +16,7 @@ import numpy as np
 
 import _path  # noqa: F401
 from gated_fusion.engine import evaluate, load_for_eval, make_dataset, make_loader
-from gated_fusion.utils import deep_update, write_json
+from gated_fusion.utils import write_json
 
 
 def main() -> None:
@@ -28,9 +28,7 @@ def main() -> None:
     ap.add_argument("--device", default="auto")
     args = ap.parse_args()
 
-    model, cfg, dev = load_for_eval(args.run, args.ckpt, args.device)
-    if args.cache_dir:
-        cfg = deep_update(cfg, {"data": {"cache_dir": args.cache_dir, "sar_stats": None}})
+    model, cfg, dev = load_for_eval(args.run, args.ckpt, args.device, args.cache_dir)
     ds = make_dataset(cfg, args.split, train=False)
     dl = make_loader(ds, cfg["eval"]["batch_size"], False, cfg["train"].get("workers", 2), cfg["seed"])
     res = evaluate(model, dl, dev, cfg["task"], amp=cfg["train"].get("amp", True), keep_buildings=True)
