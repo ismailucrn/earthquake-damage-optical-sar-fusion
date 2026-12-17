@@ -28,21 +28,26 @@ Kullanıcıyla **Türkçe** konuşulur. Kod, değişken adları, commit mesajlar
 
 ## 2. Veri
 
-| Dosya (Zenodo 14619797) | Boyut | İçerik |
+| Dosya (HF `Kullervo/BRIGHT` = Zenodo 14619797) | Boyut | İçerik |
 |---|---|---|
-| `pre-event.zip` | ~8 GB | Afet öncesi optik, RGB GeoTIFF |
+| `pre-event.zip` | ~9.9 GB | Afet öncesi optik, RGB GeoTIFF |
 | `post-event.zip` | ~3.3 GB | Afet sonrası SAR, tek bant |
 | `target.zip` | ~48 MB | Etiket: 0 arka plan, 1 sağlam, 2 hasarlı, 3 yıkılmış |
 
-- Türkiye: ~1.114 karo (BRIGHT toplamı 4.246), ~135k bina, 0.3–0.35 m, 1024×1024. *Sayılar veri inince doğrulanacak.*
+- Türkiye (veriyle doğrulandı, `results/baseline_s0/data_report.json`): **1.114 karo** (BRIGHT toplamı 4.246),
+  açılmış ~5.9 GB (optik 3.5, SAR 1.2, etiket 1.2), 0.3–0.35 m, 1024×1024.
+  Binalar (sağlam / hasarlı / yıkılmış): train 45.570 / 1.757 / 1.299 · val 6.988 / 256 / 207 ·
+  test 13.563 / 405 / 261. Hasarlı + yıkılmış ≈ %6: güçlü sınıf dengesizliği.
 - Dosya adı biçimi: `<olay>_<no>_pre_disaster.tif`, `_post_disaster.tif`, `_building_damage.tif`.
   Türkiye öneki **`turkey-earthquake_`** (BRIGHT bölünme listelerinden doğrulandı, ör. `turkey-earthquake_00000001`).
-- **İndirme sırası:** (1) `remotezip` ile HTTP range isteği, yalnız Türkiye dosyaları;
-  (2) olmazsa tam zip Kaggle/Colab'a indirilip Türkiye dışı silinir; (3) yedek: HF `Kullervo/BRIGHT`.
+- **İndirme:** `remotezip` ile HTTP range isteği, yalnız Türkiye dosyaları, varsayılan kaynak **HF `Kullervo/BRIGHT`**
+  (`--source hf`). Zenodo hem Kaggle'a hem Mac'e 403 ("unusual traffic") döndü; `--source zenodo` yedek olarak kaldı.
+  Range olmazsa `--full` ile tam zip indirilip Türkiye dışı silinir.
 - **Bölünme:** BRIGHT reposunun `standard_ML` train/val/test listeleri Türkiye'ye filtrelendi:
   **777 / 113 / 224 karo** (`data/splits/`, `scripts/make_splits.py`, BRIGHT commit `5926914`).
   Zaman kalırsa şehir bazlı bölme ek kontrol olarak koşulur.
-- **Hazırlık:** SAR için log dönüşümü + **eğitim setinden** hesaplanan normalizasyon (karo başına değil).
+- **Hazırlık:** SAR **uint8** (0–255) geliyor, bu yüzden log dönüşümü yok; normalizasyon **eğitim setinden**
+  (karo başına değil): ortalama 46.4, std 39.1, p1 0, p99 164 (`sar_stats.json`).
   Optik için ImageNet normalizasyonu. Ayak izi maskesi = etiket > 0 ve modele **ayrı bir girdi kanalı** olarak verilir. Bina düzeyi
   değerlendirme için her hasar sınıfının bağlantılı bileşenleri (değen ama farklı etiketli binalar ayrı kalır).
   Eğitimde 512×512 rastgele kırpım + çevirme/döndürme; değerlendirmede tam 1024×1024 karo (UNet tam evrişimli,
