@@ -1,12 +1,13 @@
 # yzm5110-practical
 
-> **Durum: placeholder.** Proje fikri henüz kesinleşmedi; yapı ve isimler değişebilir.
+> **Durum: geliştirme aşamasında.**
 
-YZM5110 dersi Practical dönem projesi. Çalışma başlığı: **güvenilirlik kapılı çok modlu belge arama**.
-Görsel arama (ColPali) ile metin aramayı (BM25, PDF metin katmanı veya OCR), sayfanın durumuna bakan
-hafif bir kapı ile sorgu başına ağırlıklandırmak.
+YZM5110 dersi Practical dönem projesi: **güvenilirlik kapılı optik + SAR füzyonu ile deprem hasarı tespiti**.
+Afet öncesi optik ve afet sonrası SAR görüntüsünden (BRIGHT, Türkiye 2023) bina hasarını tahmin eden,
+girdiler kaymış, gürültülü ya da eksik olduğunda hangisine güveneceğini ayarlayan ve emin olmadığı
+binaları "saha ekibi baksın" diye ayıran bir model.
 
-Fikir araştırması ve plan: [`docs/idea_research.md`](docs/idea_research.md)
+Proje kuralları, mimari ve deney planı: [`CLAUDE.md`](CLAUDE.md)
 
 ## Yapı
 
