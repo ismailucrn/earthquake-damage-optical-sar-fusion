@@ -150,7 +150,8 @@ ve `docs/degradis_repo_check.md` tarihçe olarak kalır; yeni işte referans al�
   Commit mesajlarına `Co-Authored-By: Claude`, `Claude-Session` gibi Claude satırları **eklenmez**.
 - Milestone'larda (baseline sonucu, tam model sonucu, teslim) annotated tag: `m1-baseline`, `m2-gated`, `v1.0-submission`.
 - Veri, checkpoint (`*.pt`, `*.ckpt`), büyük `.npy` ve gizli anahtarlar commit'lenmez. `.gitignore`'a bak.
-- Bulut oturumları kendi `claude/...` dalına push eder ve PR açar; `main`'e doğrudan push yalnız Ismail izin verirse.
+- Ismail 17 Aralık'ta `main`'e doğrudan commit/push izni verdi. Bulut oturumları değişiklikleri kendi `claude/...` dalında
+  test edip `main`'e fast-forward ile taşır; ayrı PR açmak gerekmiyor. Geçmiş yeniden yazılmaz, force-push yapılmaz.
 
 ### Kod
 - Python 3.11, PyTorch. Mantık `src/gated_fusion/` içinde; betikler ve defterler incedir, yalnız config okuyup çağırır.
