@@ -40,3 +40,11 @@ def test_gated_with_augmentation_and_grid(synthetic_data, tmp_path):
     for res in grid.values():
         assert 0 <= res["pixel"]["mIoU"] <= 1
         assert abs(res["gate"]["w_opt_mean"] + res["gate"]["w_sar_mean"] - 1) < 1e-5
+
+
+def test_run_queue_trains_and_grids(synthetic_data, tmp_path):
+    res = tmp_path / "res"
+    _run(ROOT / "scripts/run_queue.py", "--configs", "smoke", "--cache", synthetic_data["cache"],
+         "--results", res, "--workers", "0", "--extra", f"data.splits_dir={synthetic_data['splits']}",
+         "train.iters=2", "train.crop_size=32")
+    assert (res / "smoke_s0" / "grid_val.json").exists()
