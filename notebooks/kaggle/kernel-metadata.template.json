@@ -1,0 +1,13 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+  "title": "BRIGHT Turkey day1 baseline",
+  "code_file": "day1_data_and_baseline.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": []
+}
