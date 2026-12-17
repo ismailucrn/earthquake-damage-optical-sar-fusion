@@ -48,3 +48,6 @@ def test_run_queue_trains_and_grids(synthetic_data, tmp_path):
          "--results", res, "--workers", "0", "--extra", f"data.splits_dir={synthetic_data['splits']}",
          "train.iters=2", "train.crop_size=32")
     assert (res / "smoke_s0" / "grid_val.json").exists()
+    _run(ROOT / "scripts/analyze_selective.py", "--run", res / "smoke_s0")
+    sel = json.loads((res / "smoke_s0" / "selective_val.json").read_text())
+    assert sel["temperature"] > 0 and "clean" in sel["conditions"]
