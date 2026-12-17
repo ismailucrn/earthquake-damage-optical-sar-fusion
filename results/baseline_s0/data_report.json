@@ -1,0 +1,83 @@
+{
+  "splits": {
+    "train": {
+      "tiles": 777,
+      "missing": 0,
+      "pixels": {
+        "background": 589036429,
+        "intact": 209259918,
+        "damaged": 9342944,
+        "destroyed": 7104261
+      },
+      "buildings": {
+        "intact": 45570,
+        "damaged": 1757,
+        "destroyed": 1299
+      }
+    },
+    "val": {
+      "tiles": 113,
+      "missing": 0,
+      "pixels": {
+        "background": 83350443,
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      },
+      "buildings": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      }
+    },
+    "test": {
+      "tiles": 224,
+      "missing": 0,
+      "pixels": {
+        "background": 170862240,
+        "intact": 60317259,
+        "damaged": 2347472,
+        "destroyed": 1354053
+      },
+      "buildings": {
+        "intact": 13563,
+        "damaged": 405,
+        "destroyed": 261
+      }
+    }
+  },
+  "example": {
+    "pre": [
+      [
+        3,
+        1024,
+        1024
+      ],
+      "uint8"
+    ],
+    "post": [
+      [
+        1,
+        1024,
+        1024
+      ],
+      "uint8"
+    ],
+    "label": [
+      [
+        1024,
+        1024
+      ],
+      "uint8"
+    ]
+  },
+  "sar_stats": {
+    "log": false,
+    "mean": 46.39811325073242,
+    "std": 39.06764602661133,
+    "p1": 0.0,
+    "p99": 164.0,
+    "source_dtype": "uint8",
+    "n_train_tiles": 777
+  }
+}
