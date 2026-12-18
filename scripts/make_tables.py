@@ -12,6 +12,14 @@ from pathlib import Path
 
 import numpy as np
 
+FINAL_ORDER = ["baseline", "sar_only", "optical_only", "two_branch", "gated_noaug", "baseline_aug", "two_branch_aug",
+               "gated_nosup", "gated"]
+FINAL_LABEL = {
+    "baseline": "Early fusion (I9)", "sar_only": "SAR only", "optical_only": "Optical only",
+    "two_branch": "Two-branch, fixed 0.5", "gated_noaug": "Gated, no aug", "baseline_aug": "Early fusion + aug",
+    "two_branch_aug": "Two-branch fixed 0.5 + aug", "gated_nosup": "Gated + aug, no gate supervision",
+    "gated": "**Full: gated + aug + gate supervision**",
+}
 ORDER = ["baseline", "sar_only", "optical_only", "two_branch", "gated_noaug", "baseline_aug", "two_branch_aug",
          "gated", "baseline_aug_v2", "two_branch_aug_v2", "gated_v2_nosup", "gated_v2"]
 LABEL = {
@@ -32,28 +40,52 @@ def _f(x, nd=3):
     return "–" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x:.{nd}f}"
 
 
-def collect(results: Path, split: str, seed: int) -> dict:
+def _mean_json(objs: list):
+    """Element-wise mean (and std under key '__std') of nested dicts of floats."""
+    if isinstance(objs[0], dict):
+        return {k: _mean_json([o[k] for o in objs]) for k in objs[0] if all(k in o for o in objs)}
+    if isinstance(objs[0], (int, float)) and not isinstance(objs[0], bool):
+        return float(np.mean(objs))
+    return objs[0]
+
+
+def collect(results: Path, split: str, seed: int | None, prefix: str = "", order=None) -> dict:
+    """One entry per model; with seed=None, metrics are averaged over all seeds found."""
     runs = {}
-    for name in ORDER:
-        d = results / f"{name}_s{seed}"
-        grid = _load(d / f"grid_{split}.json")
-        if grid is None:
+    for name in order or ORDER:
+        pattern = f"{prefix}{name}_s{seed}" if seed is not None else f"{prefix}{name}_s*"
+        dirs = sorted(d for d in results.glob(pattern) if (d / f"grid_{split}.json").exists())
+        if not dirs:
             continue
-        runs[name] = {"grid": grid, "summary": _load(d / "train_summary.json") or {},
-                      "selective": _load(d / f"selective_{split}.json")}
+        grids = [_load(d / f"grid_{split}.json") for d in dirs]
+        sels = [s for s in (_load(d / f"selective_{split}.json") for d in dirs) if s]
+        sums = [_load(d / "train_summary.json") or {} for d in dirs]
+        clean = [g["clean"]["pixel"]["mIoU"] for g in grids]
+        corr = [float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"])) for g in grids]
+        runs[name] = {"grid": _mean_json(grids), "selective": _mean_json(sels) if sels else None,
+                      "summary": {"params": sums[0].get("params"),
+                                  "train_minutes": float(np.mean([x.get("train_minutes", np.nan) for x in sums]))},
+                      "n_seeds": len(dirs), "clean_std": float(np.std(clean)), "corr_std": float(np.std(corr))}
     return runs
 
 
+def _pm(mean, std, n):
+    return f"{mean:.3f} ± {std:.3f}" if n > 1 else f"{mean:.3f}"
+
+
 def table_main(runs: dict) -> list[str]:
-    rows = ["| Model | clean mIoU | intact | damaged | destroyed | building F1 | corrupted mean mIoU | params (M) | train min |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    rows = ["| Model | seeds | clean mIoU | intact | damaged | destroyed | building F1 | corrupted mean mIoU | params (M) | train min |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
     for name, r in runs.items():
         c = r["grid"]["clean"]
         iou = c["pixel"]["IoU"]
         corrupted = [v["pixel"]["mIoU"] for k, v in r["grid"].items() if k != "clean"]
         params = r["summary"].get("params")
-        rows.append(f"| {LABEL.get(name, name)} | {_f(c['pixel']['mIoU'])} | {_f(iou['intact'])} | {_f(iou['damaged'])} | "
-                    f"{_f(iou['destroyed'])} | {_f(c['building']['macro_F1'])} | {_f(float(np.mean(corrupted)))} | "
+        n = r.get("n_seeds", 1)
+        rows.append(f"| {LABEL.get(name, name)} | {n} | {_pm(c['pixel']['mIoU'], r.get('clean_std', 0), n)} | "
+                    f"{_f(iou['intact'])} | {_f(iou['damaged'])} | "
+                    f"{_f(iou['destroyed'])} | {_f(c['building']['macro_F1'])} | "
+                    f"{_pm(float(np.mean(corrupted)), r.get('corr_std', 0), n)} | "
                     f"{_f(params / 1e6, 1) if params else '–'} | {_f(r['summary'].get('train_minutes'), 0)} |")
     return rows
 
@@ -99,18 +131,25 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default="results")
     ap.add_argument("--split", default="val")
-    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=None, help="one seed; default: mean over all seeds")
+    ap.add_argument("--final", action="store_true", help="use the round-3 final runs (results/final_*)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
-    runs = collect(Path(args.results), args.split, args.seed)
-    lines = [f"# Result tables ({args.split}, seed {args.seed})", "",
+    global LABEL
+    if args.final:
+        LABEL = FINAL_LABEL
+        runs = collect(Path(args.results), args.split, args.seed, prefix="final_", order=FINAL_ORDER)
+    else:
+        runs = collect(Path(args.results), args.split, args.seed)
+    seeds = "mean over seeds" if args.seed is None else f"seed {args.seed}"
+    lines = [f"# Result tables ({'final' if args.final else 'rounds 1-2'}, {args.split}, {seeds})", "",
              "Generated by `scripts/make_tables.py` from `results/*/`; do not edit by hand.", "",
              "## Clean performance and robustness (pixel mIoU inside footprints)", "", *table_main(runs), "",
              "## Selected corruption conditions (pixel mIoU)", "", *table_grid(runs), "",
              "## Gate weight on optical (mean w_opt)", "", *table_gate(runs), "",
              "## Calibration and abstention (buildings, clean)", "", *table_selective(runs), ""]
     text = "\n".join(lines)
-    out = Path(args.out or f"docs/report/tables_{args.split}.md")
+    out = Path(args.out or f"docs/report/tables_{'final_' if args.final else ''}{args.split}.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text)
     print(text)
