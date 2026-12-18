@@ -14,8 +14,8 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > 0.369), but the robustness comes from corruption **augmentation**: an ungated two-branch model
 > trained the same way does as well (0.423). What the supervised gate adds is
 > *interpretability*: it moves to optical when SAR is missing (w<sub>opt</sub> = 0.91) and
-> to SAR when optical is missing (0.08), which lets us attach a **reason** to every
-> building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
+> to SAR when optical is missing (0.08). The same explicit quality signals that drive
+> the gate give a **reason** for every building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
 > 78% of the destroyed buildings the model got wrong (random: 20 %).
 
 ## 1. Problem and user
@@ -107,8 +107,8 @@ it must not be deployed elsewhere without validation, and its failure modes (§6
 
 ## 4. Method
 
-**Baseline (I9).** Early fusion: optical (3) + SAR (1) + footprint (1) channels into one ImageNet-pretrained
-ResNet-34 UNet (`segmentation_models_pytorch`), loss cross-entropy + Lovász (as in BRIGHT), with
+**Baseline (I9).** Early fusion — BRIGHT's own UNet baseline [1] adapted to the footprint setting: optical (3)
++ SAR (1) + footprint (1) channels into one ImageNet-pretrained ResNet-34 UNet (`segmentation_models_pytorch`), loss cross-entropy + Lovász (as in BRIGHT), with
 inverse-square-root class weights (added in the final round after the *damaged* class collapsed to IoU 0 in
 earlier augmented runs).
 
@@ -174,10 +174,13 @@ Mean ± standard deviation over seeds where 3 seeds were run.
 (0.395), and the early-fusion baseline adds 0.440 − 0.413
 on top of SAR only. Optical alone can only learn a prior from building appearance, which is visible in its
 low *destroyed* IoU (0.135). This agrees with BRIGHT's finding that with known
-footprints the optical gain is small.
+footprints the optical gain is small. For every model the *damaged* class is the weak point (IoU
+0.148 for the full model): with ~3 % of buildings and a visual signature between intact and
+destroyed, a coordinator should read "damaged" as "uncertain, check" rather than as a reliable label.
 
-**Ablation (I11).** Without augmentation, separate encoders already help a little (two-branch
-0.448, gated 0.452, one seed each). With augmentation, the three
+**Ablation (I11).** Without augmentation, separate encoders may help a little (two-branch
+0.448, gated 0.452), but these rows have one seed each and the gap is
+close to the seed spread of the 3-seed rows, so we do not claim it. With augmentation, the three
 two-branch variants are within one standard deviation of each other on both clean and corrupted data
 (two-branch 0.423 ± 0.004, gated without supervision
 0.425 ± 0.005, full 0.422 ± 0.004).
@@ -254,6 +257,11 @@ buildings catches 51% / 78% /
 
 ![Share of misclassified destroyed buildings that are flagged, by flagging budget (test, clean).](figures/triage_test.png)
 
+Abstention itself is not a multimodal effect: SAR only catches 76% at the same
+20 % budget and early fusion 76%. What fusion adds to abstention is
+(a) calibration that survives corrupted inputs (ECE above) and (b) reasons that need both sensors — a missing
+or conflicting optical tile can only be detected when there is an optical input to check against SAR.
+
 ### 5.5 Cost (I13)
 
 | Model | params (M) | ms / 1024² tile (T4, AMP) | peak memory (MB) | gate share |
@@ -284,22 +292,13 @@ most false alarms and most severity confusions — the hard, ambiguous cases —
 1302 buildings that were in fact classified correctly; that is the price of abstention.
 The dominant remaining failure is *missed damage*: damaged or destroyed buildings accepted as intact.
 
-**Across conditions.**
+**Across conditions.** Destroyed buildings accepted as *intact* without a flag (coverage in brackets);
+lower is better at similar coverage.
 
-| Condition | Model | coverage | accuracy (accepted) | missed destroyed, accepted | missed destroyed, flagged | false alarms, accepted | destroyed in top-10 % blocks |
-|---|---|---|---|---|---|---|---|
-| Clean | Full model | 0.84 | 0.983 | 45 | 36 | 20 | 0.65 |
-| Clean | Early fusion | 0.84 | 0.984 | 52 | 71 | 1 | 0.59 |
-| SAR shift 8 px | Full model | 0.84 | 0.983 | 48 | 36 | 19 | 0.64 |
-| SAR shift 8 px | Early fusion | 0.84 | 0.983 | 55 | 74 | 2 | 0.58 |
-| Speckle L=1 | Full model | 0.83 | 0.978 | 66 | 53 | 33 | 0.54 |
-| Speckle L=1 | Early fusion | 1.00 | 0.953 | 261 | 0 | 0 | 0.22 |
-| Optical missing | Full model | 0.82 | 0.982 | 45 | 45 | 11 | 0.61 |
-| Optical missing | Early fusion | 0.55 | 0.975 | 57 | 60 | 0 | 0.27 |
-| Optical wrong tile | Full model | 0.81 | 0.982 | 43 | 45 | 13 | 0.64 |
-| Optical wrong tile | Early fusion | 0.84 | 0.970 | 122 | 66 | 0 | 0.41 |
-| SAR missing | Full model | 0.81 | 0.973 | 85 | 56 | 54 | 0.41 |
-| SAR missing | Early fusion | 0.85 | 0.966 | 148 | 40 | 8 | 0.39 |
+| Model | Clean | SAR shift 8 px | Speckle L=1 | Optical missing | Optical wrong tile | SAR missing |
+|---|---|---|---|---|---|---|
+| **Full model** | 45 (0.84) | 48 (0.84) | 66 (0.83) | 45 (0.82) | 43 (0.81) | 85 (0.81) |
+| Early fusion (no aug) | 52 (0.84) | 55 (0.84) | 261 (1.00) | 57 (0.55) | 122 (0.84) | 148 (0.85) |
 
 The clearest case is strong speckle: early fusion flags almost no building (coverage
 100%) while it accepts 261 destroyed buildings as
@@ -329,22 +328,12 @@ Real BRIGHT SAR is only roughly aligned with optical even before our shift, and 
 correlate weakly. Since shifts barely hurt accuracy (§5.2), we report this as a limitation instead of tuning on
 test.
 
-**Block visiting order.**
+**Block visiting order.** Share of all destroyed buildings inside the top-ranked 10 % of blocks (random: 0.10).
 
-| Condition | Model | top 5 % | top 10 % | top 20 % |
-|---|---|---|---|---|
-| Clean | Full model | 0.42 | 0.65 | 0.83 |
-| Clean | Early fusion | 0.43 | 0.59 | 0.84 |
-| SAR shift 8 px | Full model | 0.42 | 0.64 | 0.82 |
-| SAR shift 8 px | Early fusion | 0.39 | 0.58 | 0.81 |
-| Speckle L=1 | Full model | 0.34 | 0.54 | 0.75 |
-| Speckle L=1 | Early fusion | 0.11 | 0.22 | 0.35 |
-| Optical missing | Full model | 0.35 | 0.61 | 0.79 |
-| Optical missing | Early fusion | 0.11 | 0.27 | 0.48 |
-| Optical wrong tile | Full model | 0.36 | 0.64 | 0.79 |
-| Optical wrong tile | Early fusion | 0.26 | 0.41 | 0.64 |
-| SAR missing | Full model | 0.25 | 0.41 | 0.67 |
-| SAR missing | Early fusion | 0.28 | 0.39 | 0.49 |
+| Model | Clean | SAR shift 8 px | Speckle L=1 | Optical missing | Optical wrong tile | SAR missing |
+|---|---|---|---|---|---|---|
+| **Full model** | 0.65 | 0.64 | 0.54 | 0.61 | 0.64 | 0.41 |
+| Early fusion (no aug) | 0.59 | 0.58 | 0.22 | 0.27 | 0.41 | 0.39 |
 
 On clean data, the top 10 % of blocks contain 65% of all destroyed buildings. With SAR
 missing the ranking degrades for both models (full 41%), which is again the case where
@@ -368,8 +357,10 @@ are not claimed. (2) ~5,000 iterations instead of BRIGHT's 50,000, and Türkiye-
 absolute numbers are not comparable with BRIGHT's. (3) Tiles in the standard split can be spatial neighbours,
 so train–test leakage through shared context is possible; a city-wise split was not run. (4) Corruptions are
 synthetic; real misregistration and real speckle differ. (5) The alignment signal does not work on this data.
-(6) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
-signals. (7) The error analysis uses one seed per model. (8) Reproducibility: data is downloaded at a pinned
+(6) Footprints are taken from the reference labels, i.e. perfect; real OSM or cadastre footprints are
+incomplete and offset, and destroyed buildings may be missing from them, which would hide exactly the cases
+that matter. (7) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
+signals. (8) The error analysis uses one seed per model. (9) Reproducibility: data is downloaded at a pinned
 Hugging Face revision; GPU training is not bit-exact across hardware, so re-runs differ within the seed
 spread reported here. Configs, seeds and the git commit of every run are stored with its results.
 

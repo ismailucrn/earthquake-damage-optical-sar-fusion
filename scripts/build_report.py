@@ -26,7 +26,9 @@ REPORT = ROOT / "docs/report"
 PDF_NAME = "Ucuran_YZM5110_Practical.pdf"
 EA_CONDS = [("clean", "Clean"), ("sar_shift_8", "SAR shift 8 px"), ("sar_speckle_L1", "Speckle L=1"),
             ("optical_missing", "Optical missing"), ("optical_swap", "Optical wrong tile"), ("sar_missing", "SAR missing")]
-EA_MODELS = [("final_gated_s0", "Full model"), ("final_baseline_s0", "Early fusion")]
+EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gated + aug, no gate sup."),
+             ("final_two_branch_aug_s0", "Two-branch fixed 0.5 + aug"), ("final_baseline_aug_s0", "Early fusion + aug"),
+             ("final_sar_only_s0", "SAR only"), ("final_baseline_s0", "Early fusion (no aug)")]
 
 
 def _load(p: Path):
@@ -101,16 +103,17 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
 
 # --------------------------------------------------------------------------- tables
 def table_errors(ea: dict) -> list[str]:
-    rows = ["| Condition | Model | coverage | accuracy (accepted) | missed destroyed, accepted | missed destroyed, flagged | "
-            "false alarms, accepted | destroyed in top-10 % blocks |", "|---|---|---|---|---|---|---|---|"]
-    for cond, lab in EA_CONDS:
-        for run, mlab in EA_MODELS:
-            if run not in ea or cond not in ea[run]["conditions"]:
-                continue
-            c = ea[run]["conditions"][cond]
-            rows.append(f"| {lab} | {mlab} | {c['coverage']:.2f} | {c['accuracy_accepted']:.3f} | "
-                        f"{c['errors']['accepted']['missed_destroyed']} | {c['errors']['abstained']['missed_destroyed']} | "
-                        f"{c['errors']['accepted']['false_alarm']} | {c['blocks']['destroyed_in_top10pct_blocks']:.2f} |")
+    """Destroyed buildings accepted as intact (no flag), with coverage in brackets, per model and condition."""
+    head = "| Model | " + " | ".join(lab for _, lab in EA_CONDS) + " |"
+    rows = [head, "|" + "---|" * (len(EA_CONDS) + 1)]
+    for run, mlab in EA_MODELS:
+        if run not in ea:
+            continue
+        cells = []
+        for cond, _ in EA_CONDS:
+            c = ea[run]["conditions"].get(cond)
+            cells.append(f"{c['errors']['accepted']['missed_destroyed']} ({c['coverage']:.2f})" if c else "–")
+        rows.append(f"| {mlab} | " + " | ".join(cells) + " |")
     return rows
 
 
@@ -153,13 +156,14 @@ def table_benchmark(bench: dict, runs: dict) -> list[str]:
 
 
 def table_blocks(ea: dict) -> list[str]:
-    rows = ["| Condition | Model | top 5 % | top 10 % | top 20 % |", "|---|---|---|---|---|"]
-    for cond, lab in EA_CONDS:
-        for run, mlab in EA_MODELS:
-            if run in ea and cond in ea[run]["conditions"]:
-                b = ea[run]["conditions"][cond]["blocks"]
-                rows.append(f"| {lab} | {mlab} | {b['destroyed_in_top5pct_blocks']:.2f} | "
-                            f"{b['destroyed_in_top10pct_blocks']:.2f} | {b['destroyed_in_top20pct_blocks']:.2f} |")
+    """Share of all destroyed buildings inside the top-10 % ranked blocks, per model and condition."""
+    rows = ["| Model | " + " | ".join(lab for _, lab in EA_CONDS) + " |", "|" + "---|" * (len(EA_CONDS) + 1)]
+    for run, mlab in EA_MODELS:
+        if run not in ea:
+            continue
+        cells = [f"{ea[run]['conditions'][c]['blocks']['destroyed_in_top10pct_blocks']:.2f}"
+                 if c in ea[run]["conditions"] else "–" for c, _ in EA_CONDS]
+        rows.append(f"| {mlab} | " + " | ".join(cells) + " |")
     return rows
 
 
