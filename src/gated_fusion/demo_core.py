@@ -44,7 +44,10 @@ class DamageAssessor:
             c = json.loads(cal.read_text())
             self.temperature, self.threshold = c["temperature"], c["confidence_threshold"]
             self.reason_thr = c["reason_thresholds"]
-        self.calibration_source = str(cal) if cal is not None and cal.exists() else "defaults"
+            self.calibration_source = (f"fitted on {c.get('fitted_on', 'val/clean')} "
+                                       f"(T = {self.temperature:.2f}, confidence threshold = {self.threshold:.2f})")
+        else:
+            self.calibration_source = "defaults"
 
     @torch.no_grad()
     def assess(self, tile: dict, kind: str = "clean", severity: float = 0.0, other_pre: np.ndarray | None = None,
