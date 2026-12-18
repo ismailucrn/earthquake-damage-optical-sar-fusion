@@ -1,0 +1,84 @@
+{
+  "best_val_mIoU": 0.4567902617541008,
+  "best_iter": 4500,
+  "iters": 5000,
+  "train_minutes": 41.61,
+  "config": {
+    "seed": 2,
+    "device": "auto",
+    "task": "footprint",
+    "results_dir": "results",
+    "data": {
+      "cache_dir": "/kaggle/input/notebooks/ismailucuran/bright-turkey-day1-baseline/cache",
+      "splits_dir": "data/splits",
+      "sar_stats": null,
+      "limit": null
+    },
+    "train": {
+      "iters": 5000,
+      "batch_size": 8,
+      "crop_size": 512,
+      "lr": 0.0001,
+      "weight_decay": 0.01,
+      "warmup_iters": 200,
+      "min_lr_ratio": 0.01,
+      "lovasz_weight": 0.75,
+      "class_weights": [
+        0.269,
+        1.272,
+        1.459
+      ],
+      "amp": true,
+      "workers": 2,
+      "log_every": 50,
+      "eval_every": 500,
+      "ckpt_every": 500,
+      "corruptions": {
+        "mode": "single",
+        "p_any": 0.5,
+        "sar_shift": {
+          "weight": 1,
+          "max_px": 16
+        },
+        "sar_speckle": {
+          "weight": 1,
+          "looks": [
+            1,
+            8
+          ]
+        },
+        "sar_missing": {
+          "weight": 1
+        },
+        "optical_missing": {
+          "weight": 1
+        },
+        "optical_swap": {
+          "weight": 1
+        },
+        "optical_cloud": {
+          "weight": 1,
+          "max_fraction": 0.5
+        }
+      },
+      "gate_loss_weight": 0.2
+    },
+    "eval": {
+      "batch_size": 2
+    },
+    "model": {
+      "name": "two_branch",
+      "fusion": "gate",
+      "encoder": "resnet34",
+      "encoder_weights": "imagenet",
+      "use_footprint": true,
+      "gate_hidden": 64,
+      "gate_use_features": true
+    }
+  },
+  "git_commit": "4f117232b7aee377ead7611fe2de4ac526265f71",
+  "device": "cuda",
+  "params": 45758837,
+  "n_train": 777,
+  "n_val": 113
+}
