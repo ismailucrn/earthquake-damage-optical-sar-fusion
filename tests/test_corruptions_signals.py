@@ -101,3 +101,32 @@ def test_augment_is_seeded_and_changes_inputs():
     b = CorruptionAugment(cfg, SCALE, seed=0)(batch)
     assert torch.equal(a["sar"], b["sar"]) and not torch.equal(a["sar"], batch["sar"])
     assert CorruptionAugment(None, SCALE)(batch) is batch
+
+
+def test_gate_target_rules():
+    from gated_fusion.corruptions import gate_target
+    assert gate_target([]) is None
+    wo, ws = gate_target([("sar_missing", 1)])
+    assert ws == pytest.approx(0.05) and wo == pytest.approx(0.95)
+    wo, ws = gate_target([("optical_missing", 1)])
+    assert wo == pytest.approx(0.05)
+    wo, ws = gate_target([("sar_speckle", 1)])
+    assert ws < 0.5 < wo
+    wo, ws = gate_target([("sar_speckle", 8)])
+    assert wo == pytest.approx(0.5)
+    wo, ws = gate_target([("optical_swap", 1)])
+    assert wo < 0.2
+
+
+def test_single_mode_one_corruption_and_mask():
+    cfg = {"mode": "single", "p_any": 1.0, "sar_missing": {"weight": 1}, "optical_missing": {"weight": 1}}
+    batch = _structured_batch(b=4)
+    out = CorruptionAugment(cfg, SCALE, seed=0)(batch)
+    assert out["gate_mask"].tolist() == [1, 1, 1, 1]
+    for i in range(4):
+        opt_gone = out["optical"][i].std() < 1e-6
+        sar_gone = out["sar"][i].std() < 1e-6
+        assert opt_gone != sar_gone  # exactly one modality removed
+        assert (out["gate_target"][i, 0] < 0.5) == bool(opt_gone)
+    none = CorruptionAugment({"mode": "single", "p_any": 0.0, "sar_missing": {}}, SCALE)(batch)
+    assert none["gate_mask"].sum() == 0

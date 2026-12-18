@@ -167,53 +167,145 @@ def apply_corruption(batch: dict, kind: str, severity: float, scale: SarScale, s
     raise ValueError(f"unknown corruption {kind!r}")
 
 
-# --------------------------------------------------------------------------- training augmentation
-class CorruptionAugment:
-    """Randomly corrupts training batches, sample by sample.
+# --------------------------------------------------------------------------- gate targets
+def sar_reliability(kind: str, severity: float) -> float | None:
+    """Heuristic reliability of SAR in [0, 1] for a corruption (None = SAR untouched)."""
+    if kind == "sar_missing":
+        return 0.0
+    if kind == "sar_speckle":
+        return float(min(1.0, (max(severity, 1e-6) / 8.0) ** 0.5))
+    if kind == "sar_shift":
+        return float(max(0.0, 1.0 - severity / 32.0))
+    return None
 
-    cfg example (probabilities per sample):
-        {"sar_shift": {"p": 0.3, "max_px": 16}, "sar_speckle": {"p": 0.3, "looks": [1, 8]},
-         "optical_missing": {"p": 0.1}, "sar_missing": {"p": 0.05}, "optical_swap": {"p": 0.1},
-         "optical_cloud": {"p": 0.1, "max_fraction": 0.5}}
-    The same object (same cfg) is used for the gated and the ungated model so the
-    ablation can separate the gate's gain from the augmentation's gain.
+
+def optical_reliability(kind: str, severity: float) -> float | None:
+    if kind == "optical_missing":
+        return 0.0
+    if kind == "optical_swap":
+        return 0.1
+    if kind == "optical_cloud":
+        return float(max(0.0, 1.0 - severity))
+    return None
+
+
+def gate_target(kinds: list[tuple[str, float]], floor: float = 0.05) -> tuple[float, float] | None:
+    """Target (w_opt, w_sar) from the corruptions applied to one sample.
+
+    Each modality starts at reliability 1, corruptions lower it; weights are the
+    normalised reliabilities, clipped to [floor, 1 - floor]. Clean samples get no
+    target (None), so the gate stays free where nothing is known.
+    """
+    if not kinds:
+        return None
+    r_opt = r_sar = 1.0
+    for kind, sev in kinds:
+        ro, rs = optical_reliability(kind, sev), sar_reliability(kind, sev)
+        r_opt = min(r_opt, ro) if ro is not None else r_opt
+        r_sar = min(r_sar, rs) if rs is not None else r_sar
+    total = r_opt + r_sar
+    w_opt = 0.5 if total == 0 else r_opt / total
+    w_opt = min(max(w_opt, floor), 1 - floor)
+    return w_opt, 1 - w_opt
+
+
+# --------------------------------------------------------------------------- training augmentation
+SINGLE_KINDS = ("sar_shift", "sar_speckle", "sar_missing", "optical_missing", "optical_swap", "optical_cloud")
+
+
+class CorruptionAugment:
+    """Randomly corrupts training batches, sample by sample, and records gate targets.
+
+    ``mode: independent`` (default, round 1): each corruption fires with its own
+    probability ``p`` and several can stack.
+        {"sar_shift": {"p": 0.3, "max_px": 16}, "sar_speckle": {"p": 0.3, "looks": [1, 8]}, ...}
+    ``mode: single`` (round 2): with probability ``p_any`` exactly one corruption is
+    drawn, with relative frequencies ``weight`` (default 1).
+        {"mode": "single", "p_any": 0.5, "sar_missing": {"weight": 1}, ...}
+
+    Adds ``gate_target`` (B, 2) and ``gate_mask`` (B,) to the batch: the reliability-
+    based target weights for corrupted samples (see gate_target), mask 0 for clean ones.
+    The same object (same cfg) is used for gated and ungated models.
     """
 
     def __init__(self, cfg: dict | None, scale: SarScale, seed: int = 0) -> None:
-        self.cfg = cfg or {}
+        self.cfg = dict(cfg or {})
+        self.mode = self.cfg.pop("mode", "independent")
+        self.p_any = float(self.cfg.pop("p_any", 0.5))
         self.scale = scale
         self.g = torch.Generator().manual_seed(seed)
 
     def _p(self, name: str) -> float:
         return float(self.cfg.get(name, {}).get("p", 0.0))
 
+    def _sev(self, kind: str) -> float:
+        c = self.cfg.get(kind, {})
+        if kind == "sar_shift":
+            return float(torch.rand(1, generator=self.g)) * c.get("max_px", 16)
+        if kind == "sar_speckle":
+            lo, hi = c.get("looks", [1, 8])
+            return int(torch.randint(int(lo), int(hi) + 1, (1,), generator=self.g))
+        if kind == "optical_cloud":
+            return float(torch.rand(1, generator=self.g)) * c.get("max_fraction", 0.5)
+        return 1.0
+
+    def _apply(self, one: dict, kind: str, sev: float, seed: int, rolled) -> dict:
+        if kind == "optical_swap":
+            return optical_swap(one, rolled) if rolled is not None else one
+        return apply_corruption(one, kind, sev, self.scale, seed)
+
     def __call__(self, batch: dict) -> dict:
         if not self.cfg:
             return batch
         b = batch["sar"].shape[0]
         opt, sar = batch["optical"].clone(), batch["sar"].clone()
-        rolled = torch.roll(batch["optical"], 1, dims=0) if b > 1 else None
+        rolled_all = torch.roll(batch["optical"], 1, dims=0) if b > 1 else None
+        target = torch.full((b, 2), 0.5)
+        mask = torch.zeros(b)
         for i in range(b):
             one = {"optical": opt[i : i + 1], "sar": sar[i : i + 1]}
+            rolled = rolled_all[i : i + 1] if rolled_all is not None else None
             seed = int(torch.randint(0, 2**31 - 1, (1,), generator=self.g))
-            r = torch.rand(6, generator=self.g)
-            c = self.cfg
-            if r[0] < self._p("sar_shift"):
-                px = float(torch.rand(1, generator=self.g)) * c["sar_shift"].get("max_px", 16)
-                one = sar_shift(one, px, seed)
-            if r[1] < self._p("sar_speckle"):
-                lo, hi = c["sar_speckle"].get("looks", [1, 8])
-                looks = int(torch.randint(int(lo), int(hi) + 1, (1,), generator=self.g))
-                one = sar_speckle(one, looks, self.scale, seed + 1)
-            if r[2] < self._p("optical_swap") and rolled is not None:
-                one = optical_swap(one, rolled[i : i + 1])
-            if r[3] < self._p("optical_cloud"):
-                frac = float(torch.rand(1, generator=self.g)) * c["optical_cloud"].get("max_fraction", 0.5)
-                one = optical_cloud(one, frac, seed + 2)
-            # missing modalities last, never both at once
-            if r[4] < self._p("optical_missing"):
-                one = optical_missing(one)
-            elif r[5] < self._p("sar_missing"):
-                one = sar_missing(one)
+            applied: list[tuple[str, float]] = []
+            if self.mode == "single":
+                if float(torch.rand(1, generator=self.g)) < self.p_any:
+                    kinds = [k for k in SINGLE_KINDS if k in self.cfg and not (k == "optical_swap" and rolled is None)]
+                    if kinds:
+                        w = torch.tensor([float(self.cfg[k].get("weight", 1.0)) for k in kinds])
+                        kind = kinds[int(torch.multinomial(w, 1, generator=self.g))]
+                        sev = self._sev(kind)
+                        one = self._apply(one, kind, sev, seed, rolled)
+                        applied.append((kind, sev))
+            else:
+                r = torch.rand(6, generator=self.g)
+                c = self.cfg
+                if r[0] < self._p("sar_shift"):
+                    px = float(torch.rand(1, generator=self.g)) * c["sar_shift"].get("max_px", 16)
+                    one = sar_shift(one, px, seed)
+                    applied.append(("sar_shift", px))
+                if r[1] < self._p("sar_speckle"):
+                    lo, hi = c["sar_speckle"].get("looks", [1, 8])
+                    looks = int(torch.randint(int(lo), int(hi) + 1, (1,), generator=self.g))
+                    one = sar_speckle(one, looks, self.scale, seed + 1)
+                    applied.append(("sar_speckle", looks))
+                if r[2] < self._p("optical_swap") and rolled is not None:
+                    one = optical_swap(one, rolled)
+                    applied.append(("optical_swap", 1))
+                if r[3] < self._p("optical_cloud"):
+                    frac = float(torch.rand(1, generator=self.g)) * c["optical_cloud"].get("max_fraction", 0.5)
+                    one = optical_cloud(one, frac, seed + 2)
+                    applied.append(("optical_cloud", frac))
+                # missing modalities last, never both at once
+                if r[4] < self._p("optical_missing"):
+                    one = optical_missing(one)
+                    applied.append(("optical_missing", 1))
+                elif r[5] < self._p("sar_missing"):
+                    one = sar_missing(one)
+                    applied.append(("sar_missing", 1))
             opt[i : i + 1], sar[i : i + 1] = one["optical"], one["sar"]
-        return {**batch, "optical": opt, "sar": sar}
+            t = gate_target(applied)
+            if t is not None:
+                target[i] = torch.tensor(t)
+                mask[i] = 1.0
+        dev = batch["sar"].device
+        return {**batch, "optical": opt, "sar": sar, "gate_target": target.to(dev), "gate_mask": mask.to(dev)}

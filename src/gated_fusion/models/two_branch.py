@@ -51,6 +51,7 @@ class TwoBranchUNet(nn.Module):
         self.gate = (ReliabilityGate(feat_dim=self.opt_net.encoder.out_channels[-1], hidden=gate_hidden,
                                      use_features=gate_use_features) if fusion == "gate" else None)
         self.last_weights: torch.Tensor | None = None
+        self.weights_for_loss: torch.Tensor | None = None  # same, with grad (gate supervision)
 
     def _inputs(self, batch):
         if self.use_footprint:
@@ -68,6 +69,7 @@ class TwoBranchUNet(nn.Module):
         else:
             w = self.gate(batch, f_opt[-1], f_sar[-1], self.scale)
         self.last_weights = w.detach()
+        self.weights_for_loss = w if self.gate is not None else None
         wo, ws = w[:, 0].view(b, 1, 1, 1), w[:, 1].view(b, 1, 1, 1)
         fused = [f_opt[0]] + [wo * a + ws * s for a, s in zip(f_opt[1:], f_sar[1:])]
         return self.opt_net.segmentation_head(_decode(self.opt_net, fused))

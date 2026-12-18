@@ -29,7 +29,7 @@ def test_train_resume_evaluate(synthetic_data, tmp_path):
 
 def test_gated_with_augmentation_and_grid(synthetic_data, tmp_path):
     run = tmp_path / "gated"
-    _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated.yaml", "--run-dir", run, "--set",
+    _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated_v2.yaml", "--run-dir", run, "--set",
          f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
          "device=cpu", "model.encoder_weights=null", "train.iters=4", "train.batch_size=2", "train.crop_size=32",
          "train.workers=0", "train.amp=false", "train.eval_every=4", "train.log_every=2", "eval.batch_size=1")
