@@ -15,6 +15,7 @@ from .corruptions import CorruptionAugment, SarScale, apply_corruption
 from .data.bright import CLASS_NAMES, BrightTiles, load_sar_stats, num_classes, read_split, worker_init_fn
 from .losses import CELovaszLoss, gate_supervision_loss
 from .metrics import ConfusionMatrix, building_metrics, building_predictions
+from .quality_signals import signals as quality_signals
 from .models import build_model, count_parameters
 from .utils import git_commit, pick_device, seed_everything, write_json
 
@@ -71,6 +72,7 @@ def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings
     k = num_classes(task)
     cm = ConfusionMatrix(k)
     b_gt, b_pred, b_probs, b_area, b_tile = [], [], [], [], []
+    b_wopt, b_sig, b_cy, b_cx = [], [], [], []
     n_tiles, t0 = 0, time.perf_counter()
     for bi, batch in enumerate(loader):
         batch = to_device(batch, device)
@@ -94,10 +96,19 @@ def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings
         pred = probs.argmax(1)
         cm.update(pred.cpu().numpy(), batch["target"].cpu().numpy())
         probs_np, label_np = probs.cpu().numpy(), batch["label"].cpu().numpy()
+        if keep_buildings:  # per-tile context for abstention reasons and error analysis
+            lw = getattr(model, "last_weights", None)
+            w_tile = lw[:, 0].float().cpu().numpy() if lw is not None else np.full(probs_np.shape[0], np.nan)
+            sig_tile = (quality_signals(batch, sar_scale).float().cpu().numpy() if sar_scale is not None
+                        else np.full((probs_np.shape[0], 6), np.nan))
         for i in range(probs_np.shape[0]):
             b = building_predictions(probs_np[i], label_np[i], task)
             b_gt.append(b["gt"]), b_pred.append(b["pred"]), b_probs.append(b["mean_probs"]), b_area.append(b["area"])
             b_tile.extend([batch["id"][i]] * len(b["gt"]))
+            if keep_buildings:
+                n_b = len(b["gt"])
+                b_wopt.append(np.full(n_b, w_tile[i])), b_sig.append(np.repeat(sig_tile[i:i + 1], n_b, 0))
+                b_cy.append(b["cy"]), b_cx.append(b["cx"])
         n_tiles += probs_np.shape[0]
     gt, pred = np.concatenate(b_gt), np.concatenate(b_pred)
     out = {
@@ -113,6 +124,8 @@ def evaluate(model, loader, device, task: str, amp: bool = False, keep_buildings
         out["_buildings"] = {
             "gt": gt, "pred": pred, "mean_probs": np.concatenate(b_probs),
             "area": np.concatenate(b_area), "tile": np.asarray(b_tile),
+            "w_opt": np.concatenate(b_wopt), "signals": np.concatenate(b_sig),
+            "cy": np.concatenate(b_cy), "cx": np.concatenate(b_cx),
         }
     model.train()
     return out

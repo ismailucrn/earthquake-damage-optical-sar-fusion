@@ -75,17 +75,23 @@ def building_predictions(probs: np.ndarray, label: np.ndarray, task: str = "foot
     n = len(gt_cls)
     if n == 0:
         z = np.zeros(0)
-        return {"gt": z.astype(int), "pred": z.astype(int), "conf": z, "mean_probs": np.zeros((0, 3)), "area": z}
+        return {"gt": z.astype(int), "pred": z.astype(int), "conf": z, "mean_probs": np.zeros((0, 3)), "area": z,
+                "cy": z, "cx": z}
     flat = inst.reshape(-1)
     area = np.bincount(flat, minlength=n + 1)[1:]
     sums = np.stack([np.bincount(flat, weights=probs[c].reshape(-1), minlength=n + 1)[1:] for c in range(3)], 1)
     mean_probs = sums / np.maximum(area, 1)[:, None]
+    yy, xx = np.indices(label.shape)
+    cy = np.bincount(flat, weights=yy.reshape(-1), minlength=n + 1)[1:] / np.maximum(area, 1)
+    cx = np.bincount(flat, weights=xx.reshape(-1), minlength=n + 1)[1:] / np.maximum(area, 1)
     return {
         "gt": gt_cls - 1,
         "pred": mean_probs.argmax(1),
         "conf": mean_probs.max(1),
         "mean_probs": mean_probs,
         "area": area,
+        "cy": cy,
+        "cx": cx,
     }
 
 

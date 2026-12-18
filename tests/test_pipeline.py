@@ -63,3 +63,19 @@ def test_benchmark_runs_on_cpu(tmp_path):
          "--warmup", "1", "--device", "cpu", "--out", out)
     rows = json.loads(out.read_text())
     assert rows[0]["ms_per_tile"] > 0 and 0 < rows[1]["gate_share"] < 5
+
+
+def test_error_analysis_runs(synthetic_data, tmp_path):
+    run = tmp_path / "gated"
+    _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated_v2.yaml", "--run-dir", run, "--set",
+         f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
+         "device=cpu", "model.encoder_weights=null", "train.iters=2", "train.batch_size=2", "train.crop_size=32",
+         "train.workers=0", "train.amp=false", "train.eval_every=2", "train.log_every=1", "eval.batch_size=1")
+    _run(ROOT / "scripts/error_analysis.py", "--run", run, "--split", "test", "--device", "cpu",
+         "--conditions", "clean", "sar_missing")
+    res = json.loads((run / "error_analysis_test.json").read_text())
+    assert set(res["conditions"]) == {"clean", "sar_missing"}
+    miss = res["conditions"]["sar_missing"]
+    if sum(miss["errors"]["abstained"].values()):
+        assert miss["reasons_abstained"]["sar_missing"] == sum(miss["reasons_abstained"].values())
+    assert (run / "error_buildings_test.npz").exists()
