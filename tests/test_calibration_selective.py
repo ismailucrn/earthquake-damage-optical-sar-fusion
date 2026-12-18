@@ -63,3 +63,12 @@ def test_destroyed_triage_prefers_clear_cases():
     assert c[1] < c[0] and c[1] < c[2]
     s = summarize(p, np.array([0, 2, 2]))
     assert "AURC_destroyed_triage" in s
+
+
+def test_missed_capture_hand_example():
+    from gated_fusion.selective import missed_capture
+    conf = np.array([0.2, 0.9, 0.3, 0.95, 0.99])
+    correct = np.array([0, 0, 1, 1, 1])
+    destroyed = np.array([1, 1, 0, 0, 1])  # two misclassified destroyed: idx 0 (conf .2) and 1 (conf .9)
+    assert missed_capture(conf, correct, destroyed, 0.4) == 0.5  # flags idx 0 and 2
+    assert missed_capture(conf, correct, destroyed, 1.0) == 1.0

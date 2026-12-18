@@ -75,6 +75,19 @@ def threshold_for_coverage(conf: np.ndarray, coverage: float) -> float:
     return float(np.quantile(conf, 1 - coverage))
 
 
+def missed_capture(conf: np.ndarray, correct: np.ndarray, target_mask: np.ndarray, budget: float) -> float:
+    """Flag the ``budget`` fraction of least-confident buildings; return the share of the
+    misclassified target buildings (e.g. destroyed ones) that end up flagged.
+    Random flagging catches ``budget`` of them in expectation."""
+    errs = (correct == 0) & (target_mask > 0)
+    if errs.sum() == 0 or len(conf) == 0:
+        return float("nan")
+    k = int(round(budget * len(conf)))
+    flagged = np.zeros(len(conf), bool)
+    flagged[np.argsort(conf, kind="stable")[:k]] = True
+    return float((flagged & errs).sum() / errs.sum())
+
+
 def summarize(probs: np.ndarray, y: np.ndarray, coverages=(0.8, 0.9), destroyed: int = 2) -> dict:
     conf = confidence(probs)
     correct = (probs.argmax(1) == y).astype(float)
@@ -90,6 +103,9 @@ def summarize(probs: np.ndarray, y: np.ndarray, coverages=(0.8, 0.9), destroyed:
     # triage rule aimed at the coordinator: abstain where P(destroyed) is closest to 0.5
     conf_d = confidence(probs, "destroyed_margin")
     out["AURC_destroyed_triage"] = aurc(conf_d, correct, w_d) if w_d.sum() else float("nan")
+    for b in (0.1, 0.2, 0.3):
+        out[f"missed_destroyed_caught@{int(b * 100)}"] = missed_capture(conf, correct, w_d, b)
+        out[f"missed_destroyed_caught_triage@{int(b * 100)}"] = missed_capture(conf_d, correct, w_d, b)
     for c in coverages:
         out[f"risk_destroyed_triage@{int(c * 100)}"] = (
             risk_at_coverage(conf_d, correct, c, w_d) if w_d.sum() else float("nan"))
