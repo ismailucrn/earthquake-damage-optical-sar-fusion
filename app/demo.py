@@ -63,7 +63,8 @@ def make_runner(assessor: DamageAssessor, tiles_dir: Path):
                    f"{counts['destroyed']} destroyed accepted; **{n_ab} sent to a field team**.\n\n"
                    f"{gate}. Tile check: {res['reason_text']}.\n\n"
                    f"Calibration: {assessor.calibration_source}")
-        blocks = [[r["block_y"], r["block_x"], round(r["expected_destroyed"], 2), r["n_buildings"]]
+        blocks = [[r["block_y"], r["block_x"], round(r["score"] / 1000, 1), round(r["expected_destroyed"], 2),
+                   r["n_buildings"]]
                   for r in res["blocks"][:10]]
         return opt, sar, truth, pred, summary, assessor.building_rows(res), blocks
 
@@ -91,8 +92,10 @@ def build_ui(assessor: DamageAssessor, tiles_dir: Path):
         summary = gr.Markdown()
         table = gr.Dataframe(headers=["building", "predicted", "confidence", "P(destroyed)", "status", "reason"],
                              label="Buildings sent to a field team (least confident first)")
-        blocks = gr.Dataframe(headers=["block row", "block col", "expected destroyed", "buildings"],
-                              label="Block visiting order (256 px blocks)")
+        blocks = gr.Dataframe(headers=["block row", "block col", "priority (sum P(destroyed) x area, k px)",
+                                       "expected destroyed", "buildings"],
+                              label="Block visiting order (256 px blocks, sorted by priority: large likely-destroyed "
+                                    "buildings first)")
         go.click(run, [tile, corr], [o_img, s_img, t_img, p_img, summary, table, blocks])
         ui.load(run, [tile, corr], [o_img, s_img, t_img, p_img, summary, table, blocks])
     return ui
