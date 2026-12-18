@@ -202,8 +202,8 @@ be the better engineering choice for that case, and the abstention below is the 
 
 Without supervision the gate's weights barely move between conditions (table above): end-to-end training alone
 does not make it react to input quality, even with corruption augmentation. With the weak supervision derived
-from the known corruption, it reacts as intended and stays near 0.5 on clean data. This is the interpretable
-part of the model that the abstention reasons build on.
+from the known corruption, it reacts as intended and stays near 0.5 on clean data. The abstention reasons
+(§6) are computed from the same quality signals, not from the gate weights, so they work for every model.
 
 ### 5.4 Calibration and abstention
 
