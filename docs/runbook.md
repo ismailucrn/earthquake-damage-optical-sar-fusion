@@ -37,3 +37,12 @@
 
 Aynı komut tekrar çalıştırılırsa eğitim `last.pt`'den devam eder (Kaggle oturumu kesilirse).
 Ön eğitimli ResNet-34 ağırlıkları ilk çalıştırmada indirilir (internet gerekir).
+
+## Son turdan sonra (post-final)
+
+1. `notebooks/kaggle/post_final.ipynb` (metadata: `kernel-metadata.post_final.template.json`, girdi: day-1 + final-runs çıktısı).
+   Hata analizi (test, gated ve erken füzyon seed 0), `make_figures.py --final` (val + test), demo varlıkları.
+2. Çıktılar: `post_final_small.zip` (json + png → `results/` ve `docs/report/figures/`), `demo_assets.zip`
+   (gated checkpoint + kalibrasyon + 3 test karosu; **checkpoint ve karolar git'e girmez**).
+3. Demo (Mac): `pip install -r requirements-demo.txt` sonra
+   `.venv/bin/python app/demo.py --run demo/final_gated_s0 --tiles demo/examples --cache-dir demo --device mps`

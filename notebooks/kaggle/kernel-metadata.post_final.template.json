@@ -1,0 +1,16 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-post-final",
+  "title": "BRIGHT Turkey post-final analysis",
+  "code_file": "post_final.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+    "KAGGLE_USERNAME/bright-turkey-final-runs"
+  ],
+  "competition_sources": []
+}
