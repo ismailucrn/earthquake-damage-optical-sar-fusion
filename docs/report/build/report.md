@@ -351,10 +351,15 @@ missing the ranking degrades for both models (full 41%), which is again the case
 an optical-only fallback would help.
 
 **Demo.** `app/demo.py` (Gradio) shows a tile, lets the user corrupt one input and displays the damage map,
-the field-team buildings with reasons, the gate weights and the block order. The three example tiles are
-the test tiles with the most destroyed buildings, so they are not typical. On one of them, under strong speckle the model drops its *destroyed* predictions and sends those buildings to the field team, while
-the gate moves towards optical. A failure case kept in the demo: a dense collapsed block where the model calls
-destroyed buildings *damaged* with high confidence.
+the field-team buildings with reasons, the gate weights and the block order. It ships with four test tiles:
+one *typical* tile, chosen before looking at the model's output as the tile with the median number of destroyed
+buildings among test tiles that contain any (most test tiles contain none), and the three test tiles with the
+most destroyed buildings. On the typical tile the clean model sends most of its few destroyed buildings to the
+field team, but under strong speckle it misses most of them without a flag — an honest picture of the
+limits in §5.2. On the strongest example the model drops its *destroyed* predictions under speckle and sends
+those buildings to the field team while the gate moves to optical. A failure case is kept: a dense collapsed
+block where many destroyed buildings are called *damaged* with high confidence. The backup recording
+follows the same order (typical, strong example, failure).
 
 ## 7. Limitations, conclusion, AI use
 
