@@ -1,7 +1,7 @@
 # Which sensor to trust, and when to send a field team: reliability-gated optical–SAR fusion for earthquake damage mapping (BRIGHT, Türkiye 2023)
 
 <div class="meta">
-Ismail Uçuran · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
+Ismail Uçuran (26587009) · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
 Code and results: <b>https://github.com/ismailucrn/yzm5110-practical</b> (tag <code>v1.0-submission</code>)<br>
 Every number in this report is generated from <code>results/*/</code> JSON files by <code>scripts/build_report.py</code>.
 </div>
