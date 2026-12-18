@@ -1,0 +1,767 @@
+{
+  "clean": {
+    "kind": "clean",
+    "severity": 0,
+    "pixel": {
+      "mIoU": 0.4246807390902752,
+      "macro_F1": 0.49105079750859665,
+      "OA": 0.9295338508357394,
+      "IoU": {
+        "intact": 0.9348202235919302,
+        "damaged": 0.00027661035195552304,
+        "destroyed": 0.33894538332693996
+      },
+      "F1": {
+        "intact": 0.9663122311761525,
+        "damaged": 0.0005530677196544572,
+        "destroyed": 0.506287093629983
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.4071481380480562,
+      "macro_F1": 0.4683417390831579,
+      "OA": 0.9410817339954368,
+      "IoU": {
+        "intact": 0.9447777474775021,
+        "damaged": 0.0,
+        "destroyed": 0.27666666666666667
+      },
+      "F1": {
+        "intact": 0.9716048517142256,
+        "damaged": 0.0,
+        "destroyed": 0.43342036553524804
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 20.817915024000285,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_shift_2": {
+    "kind": "sar_shift",
+    "severity": 2,
+    "pixel": {
+      "mIoU": 0.42519177754348325,
+      "macro_F1": 0.49161341017443166,
+      "OA": 0.9298694357736332,
+      "IoU": {
+        "intact": 0.9348098831540333,
+        "damaged": 0.00024667948237176094,
+        "destroyed": 0.34051876999404473
+      },
+      "F1": {
+        "intact": 0.9663067067138933,
+        "damaged": 0.0004932372932233431,
+        "destroyed": 0.5080402865161784
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40594948272424175,
+      "macro_F1": 0.4666402384435225,
+      "OA": 0.9417527848610925,
+      "IoU": {
+        "intact": 0.9457396046353101,
+        "damaged": 0.0,
+        "destroyed": 0.272108843537415
+      },
+      "F1": {
+        "intact": 0.9721132286995515,
+        "damaged": 0.0,
+        "destroyed": 0.42780748663101603
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 19.004505077999966,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_shift_4": {
+    "kind": "sar_shift",
+    "severity": 4,
+    "pixel": {
+      "mIoU": 0.42599159053078023,
+      "macro_F1": 0.4925210799813531,
+      "OA": 0.9299502015515966,
+      "IoU": {
+        "intact": 0.9346561555786612,
+        "damaged": 0.00021180158427585037,
+        "destroyed": 0.3431068144294036
+      },
+      "F1": {
+        "intact": 0.9662245695531388,
+        "damaged": 0.00042351346772827374,
+        "destroyed": 0.510915156923192
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.4124431872168013,
+      "macro_F1": 0.47433592125767626,
+      "OA": 0.9428264662461414,
+      "IoU": {
+        "intact": 0.9466721222040371,
+        "damaged": 0.0,
+        "destroyed": 0.2906574394463668
+      },
+      "F1": {
+        "intact": 0.9726056190009108,
+        "damaged": 0.0,
+        "destroyed": 0.450402144772118
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 19.42097366400003,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_shift_8": {
+    "kind": "sar_shift",
+    "severity": 8,
+    "pixel": {
+      "mIoU": 0.4239625219309769,
+      "macro_F1": 0.4903321023948239,
+      "OA": 0.9296853080134422,
+      "IoU": {
+        "intact": 0.9341123827599611,
+        "damaged": 9.282876021895127e-05,
+        "destroyed": 0.33768235427275073
+      },
+      "F1": {
+        "intact": 0.9659339251289949,
+        "damaged": 0.0001856402876801505,
+        "destroyed": 0.5048767417677964
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.407288034399751,
+      "macro_F1": 0.468312497462062,
+      "OA": 0.9421554153804859,
+      "IoU": {
+        "intact": 0.9456403269754768,
+        "damaged": 0.0,
+        "destroyed": 0.2762237762237762
+      },
+      "F1": {
+        "intact": 0.9720607800574189,
+        "damaged": 0.0,
+        "destroyed": 0.4328767123287671
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 17.812204372999986,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_shift_16": {
+    "kind": "sar_shift",
+    "severity": 16,
+    "pixel": {
+      "mIoU": 0.41765823108727523,
+      "macro_F1": 0.4833435774662767,
+      "OA": 0.9287146388257146,
+      "IoU": {
+        "intact": 0.9332799279108172,
+        "damaged": 5.1704407769615123e-05,
+        "destroyed": 0.319643060943239
+      },
+      "F1": {
+        "intact": 0.9654886645612241,
+        "damaged": 0.00010340346912409787,
+        "destroyed": 0.484438664368482
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40029762737363656,
+      "macro_F1": 0.459978605930255,
+      "OA": 0.9406791034760434,
+      "IoU": {
+        "intact": 0.9440435670524167,
+        "damaged": 0.0,
+        "destroyed": 0.2568493150684932
+      },
+      "F1": {
+        "intact": 0.9712164717417187,
+        "damaged": 0.0,
+        "destroyed": 0.4087193460490463
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 16.260250123000333,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_speckle_L8": {
+    "kind": "sar_speckle",
+    "severity": 8,
+    "pixel": {
+      "mIoU": 0.4218689253581687,
+      "macro_F1": 0.4881720755288505,
+      "OA": 0.9289507321639751,
+      "IoU": {
+        "intact": 0.9332995943765174,
+        "damaged": 0.00019748748571019178,
+        "destroyed": 0.3321096942122785
+      },
+      "F1": {
+        "intact": 0.9654991881147147,
+        "damaged": 0.00039489698420785784,
+        "destroyed": 0.49862214148762907
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40585907688489115,
+      "macro_F1": 0.4663604740717184,
+      "OA": 0.9425580458998792,
+      "IoU": {
+        "intact": 0.9464504700912931,
+        "damaged": 0.0,
+        "destroyed": 0.2711267605633803
+      },
+      "F1": {
+        "intact": 0.9724886244312215,
+        "damaged": 0.0,
+        "destroyed": 0.4265927977839335
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 40.809479721000116,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_speckle_L4": {
+    "kind": "sar_speckle",
+    "severity": 4,
+    "pixel": {
+      "mIoU": 0.42193946003296695,
+      "macro_F1": 0.48824780944379115,
+      "OA": 0.9294641270316485,
+      "IoU": {
+        "intact": 0.933217514302389,
+        "damaged": 0.0001289697930315191,
+        "destroyed": 0.3324718960034804
+      },
+      "F1": {
+        "intact": 0.9654552655334753,
+        "damaged": 0.00025790632393781843,
+        "destroyed": 0.4990302564739602
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40144548219589,
+      "macro_F1": 0.46137445947279015,
+      "OA": 0.9417527848610925,
+      "IoU": {
+        "intact": 0.94426318651441,
+        "damaged": 0.0,
+        "destroyed": 0.2600732600732601
+      },
+      "F1": {
+        "intact": 0.9713326807439518,
+        "damaged": 0.0,
+        "destroyed": 0.4127906976744186
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 26.384882359999665,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_speckle_L2": {
+    "kind": "sar_speckle",
+    "severity": 2,
+    "pixel": {
+      "mIoU": 0.4239027260355883,
+      "macro_F1": 0.4901914228214679,
+      "OA": 0.9322779520951932,
+      "IoU": {
+        "intact": 0.9345285059917495,
+        "damaged": 0.00011715417551814239,
+        "destroyed": 0.3370625179394972
+      },
+      "F1": {
+        "intact": 0.9661563560291472,
+        "damaged": 0.00023428090405013113,
+        "destroyed": 0.5041836315312064
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.4002082968069611,
+      "macro_F1": 0.45974646810829384,
+      "OA": 0.9430948865924037,
+      "IoU": {
+        "intact": 0.9445273294452733,
+        "damaged": 0.0,
+        "destroyed": 0.25609756097560976
+      },
+      "F1": {
+        "intact": 0.9714724140336193,
+        "damaged": 0.0,
+        "destroyed": 0.4077669902912621
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 20.853347301000213,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_speckle_L1": {
+    "kind": "sar_speckle",
+    "severity": 1,
+    "pixel": {
+      "mIoU": 0.39082167135437773,
+      "macro_F1": 0.4508586420498745,
+      "OA": 0.9309216106654085,
+      "IoU": {
+        "intact": 0.9319673341132546,
+        "damaged": 6.606897101940683e-05,
+        "destroyed": 0.24043161097885907
+      },
+      "F1": {
+        "intact": 0.9647858094257212,
+        "damaged": 0.00013212921239770894,
+        "destroyed": 0.38765798751150465
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.3676418758021848,
+      "macro_F1": 0.41567088085474135,
+      "OA": 0.9418869950342236,
+      "IoU": {
+        "intact": 0.9423751686909582,
+        "damaged": 0.0,
+        "destroyed": 0.16055045871559634
+      },
+      "F1": {
+        "intact": 0.9703328006669909,
+        "damaged": 0.0,
+        "destroyed": 0.2766798418972332
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 18.361024975999953,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "optical_missing": {
+    "kind": "optical_missing",
+    "severity": 1,
+    "pixel": {
+      "mIoU": 0.4167863292459722,
+      "macro_F1": 0.4828383517821278,
+      "OA": 0.9282311540470612,
+      "IoU": {
+        "intact": 0.9310297090229706,
+        "damaged": 0.00018071159239939504,
+        "destroyed": 0.3191485671225467
+      },
+      "F1": {
+        "intact": 0.9642831538765264,
+        "damaged": 0.0003613578832402837,
+        "destroyed": 0.48387054358661685
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.39289604238425674,
+      "macro_F1": 0.45078022471149043,
+      "OA": 0.9408133136491746,
+      "IoU": {
+        "intact": 0.942733070972995,
+        "damaged": 0.0,
+        "destroyed": 0.23595505617977527
+      },
+      "F1": {
+        "intact": 0.9705224923162895,
+        "damaged": 0.0,
+        "destroyed": 0.38181818181818183
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 16.921619050000118,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "optical_swap": {
+    "kind": "optical_swap",
+    "severity": 1,
+    "pixel": {
+      "mIoU": 0.41418976276621816,
+      "macro_F1": 0.47996919606610833,
+      "OA": 0.9281306379343882,
+      "IoU": {
+        "intact": 0.9305220899464274,
+        "damaged": 0.00027725873972507146,
+        "destroyed": 0.31176993961250205
+      },
+      "F1": {
+        "intact": 0.9640108184125981,
+        "damaged": 0.000554363777247914,
+        "destroyed": 0.4753424060084791
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.3876485611458583,
+      "macro_F1": 0.4441431621068049,
+      "OA": 0.9397396322641256,
+      "IoU": {
+        "intact": 0.9415434694154347,
+        "damaged": 0.0,
+        "destroyed": 0.22140221402214022
+      },
+      "F1": {
+        "intact": 0.9698917219699615,
+        "damaged": 0.0,
+        "destroyed": 0.36253776435045315
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 17.543892051000057,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "sar_missing": {
+    "kind": "sar_missing",
+    "severity": 1,
+    "pixel": {
+      "mIoU": 0.33379789798474224,
+      "macro_F1": 0.36861590337747807,
+      "OA": 0.9193098652494995,
+      "IoU": {
+        "intact": 0.9225922063613913,
+        "damaged": 6.793706908265012e-05,
+        "destroyed": 0.07873355052375268
+      },
+      "F1": {
+        "intact": 0.9597377991118007,
+        "damaged": 0.00013586490790166623,
+        "destroyed": 0.14597404611273196
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.33558371675174037,
+      "macro_F1": 0.36492095879964553,
+      "OA": 0.9369212186283721,
+      "IoU": {
+        "intact": 0.9395574743658931,
+        "damaged": 0.0,
+        "destroyed": 0.06719367588932806
+      },
+      "F1": {
+        "intact": 0.9688369504730105,
+        "damaged": 0.0,
+        "destroyed": 0.1259259259259259
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 17.07884925799999,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "optical_cloud_10": {
+    "kind": "optical_cloud",
+    "severity": 0.1,
+    "pixel": {
+      "mIoU": 0.42563634186644483,
+      "macro_F1": 0.49217325148190955,
+      "OA": 0.9299363990842561,
+      "IoU": {
+        "intact": 0.9344965259549162,
+        "damaged": 0.00026478925890159187,
+        "destroyed": 0.34214771038551683
+      },
+      "F1": {
+        "intact": 0.9661392650923735,
+        "damaged": 0.0005294383282206201,
+        "destroyed": 0.5098510510251345
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.4091755154053554,
+      "macro_F1": 0.4705971709606191,
+      "OA": 0.9420212052073548,
+      "IoU": {
+        "intact": 0.9457396046353101,
+        "damaged": 0.0,
+        "destroyed": 0.281786941580756
+      },
+      "F1": {
+        "intact": 0.9721132286995515,
+        "damaged": 0.0,
+        "destroyed": 0.43967828418230565
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 18.54465783700016,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "optical_cloud_30": {
+    "kind": "optical_cloud",
+    "severity": 0.3,
+    "pixel": {
+      "mIoU": 0.42665495403133463,
+      "macro_F1": 0.4932996118565451,
+      "OA": 0.9306534728359617,
+      "IoU": {
+        "intact": 0.934546085384681,
+        "damaged": 0.0002897122254197868,
+        "destroyed": 0.3451290644839032
+      },
+      "F1": {
+        "intact": 0.966165750658608,
+        "damaged": 0.0005792566331113057,
+        "destroyed": 0.5131538282779158
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40521460622114863,
+      "macro_F1": 0.4657704718769444,
+      "OA": 0.9425580458998792,
+      "IoU": {
+        "intact": 0.945570825962716,
+        "damaged": 0.0,
+        "destroyed": 0.27007299270072993
+      },
+      "F1": {
+        "intact": 0.9720240593089943,
+        "damaged": 0.0,
+        "destroyed": 0.42528735632183906
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 19.57012510000004,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  },
+  "optical_cloud_50": {
+    "kind": "optical_cloud",
+    "severity": 0.5,
+    "pixel": {
+      "mIoU": 0.4249488741327568,
+      "macro_F1": 0.49164903961399986,
+      "OA": 0.9302537704569996,
+      "IoU": {
+        "intact": 0.9333279524966899,
+        "damaged": 0.00031588332379037557,
+        "destroyed": 0.3412027865777902
+      },
+      "F1": {
+        "intact": 0.9655143622078136,
+        "damaged": 0.0006315671460514596,
+        "destroyed": 0.5088011894881346
+      },
+      "support": {
+        "intact": 32487031,
+        "damaged": 1604352,
+        "destroyed": 1047262
+      }
+    },
+    "building": {
+      "mIoU": 0.40282771097466963,
+      "macro_F1": 0.46304251883893505,
+      "OA": 0.9421554153804859,
+      "IoU": {
+        "intact": 0.9445426124779122,
+        "damaged": 0.0,
+        "destroyed": 0.26394052044609667
+      },
+      "F1": {
+        "intact": 0.9714804976932756,
+        "damaged": 0.0,
+        "destroyed": 0.4176470588235294
+      },
+      "support": {
+        "intact": 6988,
+        "damaged": 256,
+        "destroyed": 207
+      },
+      "n_buildings": 7451
+    },
+    "n_tiles": 113,
+    "seconds": 22.041776221999953,
+    "gate": {
+      "w_opt_mean": 0.5,
+      "w_sar_mean": 0.5
+    }
+  }
+}
