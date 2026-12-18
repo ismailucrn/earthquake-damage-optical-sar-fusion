@@ -236,7 +236,7 @@ second encoder; the gate itself is {{bench.gated.gate_share:.1%}} of the time. A
 
 ## 6. Error analysis (I14)
 
-Test split, seed 0, full model vs early fusion (no augmentation), {{ea.n}} buildings. Threshold and
+Test split, seed 0, {{ea.n}} buildings; the full model and five comparison models, all analysed the same way. Threshold and
 temperature from clean val; coverage on clean test is {{ea.coverage:.0%}}.
 
 **Error types on clean data (full model).**
@@ -253,13 +253,23 @@ lower is better at similar coverage.
 
 {{table:errors}}
 
-The clearest case is strong speckle: early fusion flags almost no building (coverage
-{{ea_base.cov.sar_speckle_L1:.0%}}) while it accepts {{ea_base.missed_d.sar_speckle_L1}} destroyed buildings as
-intact — **confidently wrong**. The full model accepts {{ea.missed_d.sar_speckle_L1}} and still finds
-{{ea.top10.sar_speckle_L1:.0%}} of the destroyed buildings in its top-10 % blocks (early fusion
-{{ea_base.top10.sar_speckle_L1:.0%}}). With a wrong optical tile, accepted missed destroyed buildings drop from
-{{ea_base.missed_d.optical_swap}} to {{ea.missed_d.optical_swap}}. The comparison uses one seed and a
-non-augmented baseline, so it shows the value of the full pipeline, not of the gate alone.
+Compared with models trained under the **same augmentation** (one seed each; coverages differ by a few
+points, and a model that flags more buildings naturally misses fewer, so differences of 5–20 buildings are not
+conclusive), the full model has **no overall advantage**: summed over the six conditions it accepts
+{{eam.gated.missed_total}} destroyed buildings as intact, the ungated two-branch model {{eam.two_branch_aug.missed_total}}.
+The supervised gate helps where it was meant to — **optical missing**: {{eam.gated.missed_d.optical_missing}} vs
+{{eam.two_branch_aug.missed_d.optical_missing}} — and **hurts when SAR is degraded**, because it moves weight to
+optical, which cannot show damage: strong speckle {{eam.gated.missed_d.sar_speckle_L1}} vs
+{{eam.two_branch_aug.missed_d.sar_speckle_L1}}, SAR missing {{eam.gated.missed_d.sar_missing}} vs
+{{eam.two_branch_aug.missed_d.sar_missing}}. The gate-supervision targets encode "trust the other sensor
+when one is degraded", which is right for optical (context) but wrong for SAR (the only evidence); a target
+that keeps SAR weight up under speckle is the obvious next step. Two-branch models miss fewer destroyed
+buildings than augmented early fusion in every condition (e.g. speckle {{eam.two_branch_aug.missed_d.sar_speckle_L1}}
+vs {{eam.baseline_aug.missed_d.sar_speckle_L1}}), so separate encoders are a robust choice.
+The non-augmented models show the failure the project is about: under strong speckle early fusion and SAR only
+flag almost nothing (coverage {{ea_base.cov.sar_speckle_L1:.0%}} and {{eam.sar_only.cov.sar_speckle_L1:.0%}}) and accept
+{{ea_base.missed_d.sar_speckle_L1}} and {{eam.sar_only.missed_d.sar_speckle_L1}} destroyed buildings as intact —
+**confidently wrong**. Augmentation, not the gate, is what removes this.
 
 **Are the reasons right?**
 
@@ -309,7 +319,8 @@ spread reported here. Configs, seeds and the git commit of every run are stored 
 
 **Conclusion.** Corruption augmentation with two encoders gives robustness without losing clean accuracy;
 a reliability gate does not add accuracy, but with weak supervision it becomes a readable statement of which
-sensor the model trusts. Combined with temperature scaling and building-level abstention, the system keeps
+sensor the model trusts; at building level it helps when optical fails and hurts when SAR fails, which points
+to better supervision targets. Combined with temperature scaling and building-level abstention, the system keeps
 calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
 coordinator why — except for misalignment, which our signal fails to detect. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing) are reported as such.

@@ -93,6 +93,14 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
             "cov": {k: v["coverage"] for k, v in c.items()},
             "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()},
         }
+    ctx["eam"] = {}
+    for run, e in ea.items():
+        c = e["conditions"]
+        ctx["eam"][run.replace("final_", "").rsplit("_s", 1)[0]] = {
+            "missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
+            "missed_total": sum(v["errors"]["accepted"]["missed_destroyed"] for v in c.values()),
+            "cov": {k: v["coverage"] for k, v in c.items()},
+            "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
     if "final_baseline_s0" in ea:
         c = ea["final_baseline_s0"]["conditions"]
         ctx["ea_base"] = {"missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
