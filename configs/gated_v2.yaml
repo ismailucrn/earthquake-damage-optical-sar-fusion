@@ -1,0 +1,5 @@
+# Round 2 full model: gate + single-corruption augmentation + gate supervision from the
+# known corruption (reliability targets, see corruptions.gate_target).
+_base_: [gated_noaug.yaml, corruption_aug_v2.yaml]
+train:
+  gate_loss_weight: 0.2

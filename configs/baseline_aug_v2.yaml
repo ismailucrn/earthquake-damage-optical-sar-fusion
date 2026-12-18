@@ -1,0 +1,2 @@
+# Round 2: early fusion with the round-2 augmentation.
+_base_: [baseline.yaml, corruption_aug_v2.yaml]

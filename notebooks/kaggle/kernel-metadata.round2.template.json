@@ -1,0 +1,15 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-round2-runs",
+  "title": "BRIGHT Turkey round2 runs",
+  "code_file": "round2_runs.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline"
+  ],
+  "competition_sources": []
+}

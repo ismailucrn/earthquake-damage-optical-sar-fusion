@@ -1,0 +1,2 @@
+# Round 2 ablation: same as gated_v2 without gate supervision.
+_base_: [gated_noaug.yaml, corruption_aug_v2.yaml]

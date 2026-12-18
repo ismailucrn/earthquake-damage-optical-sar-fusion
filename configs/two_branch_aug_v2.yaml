@@ -1,0 +1,2 @@
+# Round 2 ablation: fixed 0.5 fusion with the round-2 augmentation (key comparison for gated_v2).
+_base_: [two_branch.yaml, corruption_aug_v2.yaml]

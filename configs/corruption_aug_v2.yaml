@@ -1,0 +1,12 @@
+# Round-2 augmentation: half of the samples get exactly one corruption (round 1 stacked
+# independent corruptions on ~60 % of samples and wiped out the 'damaged' class).
+train:
+  corruptions:
+    mode: single
+    p_any: 0.5
+    sar_shift: {weight: 1, max_px: 16}
+    sar_speckle: {weight: 1, looks: [1, 8]}
+    sar_missing: {weight: 1}
+    optical_missing: {weight: 1}
+    optical_swap: {weight: 1}
+    optical_cloud: {weight: 1, max_fraction: 0.5}
