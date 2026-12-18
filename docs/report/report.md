@@ -1,7 +1,7 @@
 # Which sensor to trust, and when to send a field team: reliability-gated optical–SAR fusion for earthquake damage mapping (BRIGHT, Türkiye 2023)
 
 <div class="meta">
-Ismail Uçuran · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
+Ismail Uçuran (26587009) · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
 Code and results: <b>https://github.com/ismailucrn/yzm5110-practical</b> (tag <code>v1.0-submission</code>)<br>
 Every number in this report is generated from <code>results/*/</code> JSON files by <code>scripts/build_report.py</code>.
 </div>
@@ -17,6 +17,13 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > to SAR when optical is missing ({{gated.w.optical_missing:.2f}}), which lets us attach a **reason** to every
 > building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
 > {{gated.missed_destroyed_caught_20:.0%}} of the destroyed buildings the model got wrong (random: 20 %).
+
+**Contribution.** (1) A *problem formulation* for the coordinator: building-level damage triage from
+optical + SAR under misaligned, noisy, missing and conflicting inputs, evaluated on a seeded corruption grid.
+(2) A *reliability gate* fed with explicit quality signals and weakly supervised from the injected corruption,
+which makes the per-tile modality weights readable. (3) A *capability* the nearest alternatives lack:
+calibrated building-level abstention with a reason label whose correctness is measured, plus a block visiting
+order. The ablation shows honestly that (2) adds interpretability, not accuracy.
 
 ## 1. Problem and user
 
