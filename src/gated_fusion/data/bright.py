@@ -108,17 +108,22 @@ class BrightTiles(Dataset):
         pre, post, label = t["pre"], t["post"], t["label"][None]
         if self.train:
             pre, post, label = self._augment([pre, post, label])
-        label = label[0]
-        optical = (pre.astype(np.float32) - IMAGENET_MEAN) / IMAGENET_STD
-        sar = normalise_sar(post, self.sar_stats)
-        return {
-            "optical": torch.from_numpy(optical),
-            "sar": torch.from_numpy(sar.astype(np.float32)),
-            "footprint": torch.from_numpy((label > 0).astype(np.float32)[None]),
-            "target": torch.from_numpy(make_target(label, self.task)),
-            "label": torch.from_numpy(label.astype(np.int64)),
-            "id": tid,
-        }
+        return tile_tensors(pre, post, label[0], self.sar_stats, self.task, tid)
+
+
+def tile_tensors(pre: np.ndarray, post: np.ndarray, label: np.ndarray, sar_stats: dict,
+                 task: str = "footprint", tid: str = "") -> dict:
+    """Raw cached arrays (pre (3,H,W) uint8, post (1,H,W) uint8, label (H,W)) -> model inputs."""
+    optical = (pre.astype(np.float32) - IMAGENET_MEAN) / IMAGENET_STD
+    sar = normalise_sar(post, sar_stats)
+    return {
+        "optical": torch.from_numpy(np.ascontiguousarray(optical)),
+        "sar": torch.from_numpy(np.ascontiguousarray(sar.astype(np.float32))),
+        "footprint": torch.from_numpy((label > 0).astype(np.float32)[None]),
+        "target": torch.from_numpy(make_target(label, task)),
+        "label": torch.from_numpy(label.astype(np.int64)),
+        "id": tid,
+    }
 
 
 def worker_init_fn(worker_id: int) -> None:

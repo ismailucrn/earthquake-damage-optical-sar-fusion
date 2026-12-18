@@ -1,0 +1,2 @@
+gradio>=4.0   # app/demo.py only
+matplotlib>=3.8   # report figures
