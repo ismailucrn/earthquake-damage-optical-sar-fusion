@@ -51,6 +51,9 @@ def _style(ax):
 
 def robustness(runs: dict, models: list[str], out: Path, plt) -> None:
     fig, axes = plt.subplots(1, 2, figsize=(9, 3.4), sharey=True)
+    vals = [runs[m]["grid"][c]["pixel"]["mIoU"] for m in models for c, _ in SHIFT + SPECKLE if c in runs[m]["grid"]]
+    pad = 0.05 * (max(vals) - min(vals) + 1e-6)
+    axes[0].set_ylim(min(vals) - pad, max(vals) + pad)  # fixed before labels are spaced
     for ax, steps, xlabel in [(axes[0], SHIFT, "SAR shift (px)"), (axes[1], SPECKLE, "Speckle looks L (lower = noisier)")]:
         x = np.arange(len(steps))
         ends = []
@@ -59,17 +62,27 @@ def robustness(runs: dict, models: list[str], out: Path, plt) -> None:
             y = [g[c]["pixel"]["mIoU"] for c, _ in steps if c in g]
             ax.plot(x[: len(y)], y, color=color(m), linewidth=2, marker="o", markersize=4)
             ends.append((y[-1], SHORT.get(m, m), color(m)))
-        # direct labels at line ends, nudged apart so they don't collide
+        # direct labels at line ends: spread apart by a fraction of the y range, cluster kept
+        # centred on the data, thin leader line when a label moved off its point
+        lo, hi = ax.get_ylim()
+        gap = 0.07 * (hi - lo)
         ends.sort()
-        last = -1.0
-        for yv, name, col in ends:
-            yl = max(yv, last + 0.012)
-            ax.annotate(name, (x[-1], yv), xytext=(x[-1] + 0.15, yl), fontsize=7.5, color=INK, va="center",
-                        annotation_clip=False)
-            last = yl
+        ys = [e[0] for e in ends]
+        pos = list(ys)
+        for k in range(1, len(pos)):
+            pos[k] = max(pos[k], pos[k - 1] + gap)
+        shift = np.mean(ys) - np.mean(pos)
+        pos = [v + shift for v in pos]
+        for k in range(1, len(pos)):  # re-check after centring (keeps order and spacing)
+            pos[k] = max(pos[k], pos[k - 1] + gap)
+        for (yv, name, col), yl in zip(ends, pos):
+            ax.annotate(name, (x[-1], yv), xytext=(x[-1] + 0.35, yl), fontsize=7.5, color=INK, va="center",
+                        annotation_clip=False,
+                        arrowprops=dict(arrowstyle="-", color=col, linewidth=0.8, shrinkA=0, shrinkB=3))
+        ax.set_ylim(min(lo, min(pos) - gap / 2), max(hi, max(pos) + gap / 2))
         ax.set_xticks(x, [str(s) for _, s in steps])
         ax.set_xlabel(xlabel, color=INK2, fontsize=9)
-        ax.set_xlim(-0.2, len(steps) - 1 + 1.3)
+        ax.set_xlim(-0.2, len(steps) - 1 + 1.6)
         _style(ax)
     axes[0].set_ylabel("mIoU (footprint pixels)", color=INK2, fontsize=9)
     fig.tight_layout()
