@@ -51,3 +51,15 @@ def test_run_queue_trains_and_grids(synthetic_data, tmp_path):
     _run(ROOT / "scripts/analyze_selective.py", "--run", res / "smoke_s0")
     sel = json.loads((res / "smoke_s0" / "selective_val.json").read_text())
     assert sel["temperature"] > 0 and "clean" in sel["conditions"]
+    (res / "smoke_s0").rename(res / "baseline_s0")
+    out = tmp_path / "tables.md"
+    _run(ROOT / "scripts/make_tables.py", "--results", res, "--out", out)
+    assert "Early fusion (I9)" in out.read_text()
+
+
+def test_benchmark_runs_on_cpu(tmp_path):
+    out = tmp_path / "bench.json"
+    _run(ROOT / "scripts/benchmark.py", "--configs", "baseline", "gated_v2", "--size", "64", "--reps", "2",
+         "--warmup", "1", "--device", "cpu", "--out", out)
+    rows = json.loads(out.read_text())
+    assert rows[0]["ms_per_tile"] > 0 and 0 < rows[1]["gate_share"] < 5
