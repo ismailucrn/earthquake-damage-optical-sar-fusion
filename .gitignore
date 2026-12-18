@@ -24,3 +24,4 @@ results/**/*.npz
 # demo assets downloaded from Kaggle (checkpoint + licensed tiles)
 demo/
 docs/report/build/*.html
+small_example/

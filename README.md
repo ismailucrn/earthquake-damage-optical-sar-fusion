@@ -43,7 +43,8 @@ tests/                 pytest, CPU only, synthetic data
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt            # + requirements-demo.txt for the demo and figures
+pip install -r requirements.txt            # minimum versions; requirements-lock.txt has the exact ones
+pip install -r requirements-demo.txt       # demo and figures
 pytest -q                                   # CPU, synthetic data, ~2 min
 
 # data (Türkiye tiles only, via HTTP range requests from the Hugging Face mirror of BRIGHT)
@@ -60,6 +61,38 @@ python scripts/build_report.py --pdf
 
 The reported runs were trained on Kaggle (2× T4) with `notebooks/kaggle/final_runs.ipynb` and analysed with
 `post_final.ipynb`; see [`docs/runbook.md`](docs/runbook.md).
+
+## Small runnable example (no data, CPU, ~3 min)
+
+```bash
+python scripts/small_example.py           # synthetic tiles -> cache -> train full model 40 iters ->
+                                          # corruption grid (val, test) -> calibration -> error analysis
+python scripts/small_example.py --demo    # same, then opens the Gradio demo on the synthetic tiles
+```
+
+The numbers are meaningless (tiny budget, random weights); it checks that every step runs and shows what
+each one writes (`small_example/run_gated/`).
+
+## Resources and external dependencies
+
+- **Training:** one NVIDIA T4 (16 GB) per run, ~35–42 min per 5,000-iteration run with AMP; the 17 reported
+  runs took ~8 h on Kaggle's 2× T4. **Evaluation:** 43–64 ms per 1024² tile on a T4.
+  **Demo:** CPU or Apple MPS, ~0.3 s per tile.
+- **Data:** ~13 GB of BRIGHT zips are read with HTTP range requests; only the Türkiye members are downloaded
+  (~5.9 GB unpacked). ImageNet weights for ResNet-34 come from `segmentation_models_pytorch`.
+- **Services:** Hugging Face (data), Kaggle (training), GitHub (code). Nothing else at run time.
+
+## Reproducibility limits
+
+- Data is fetched from the Hugging Face mirror at the revision pinned in `scripts/download_bright_turkey.py`
+  (`HF_REVISION`); `--revision main` gets the latest files, which may differ.
+- GPU training is not bit-exact across hardware and library versions (cuDNN, AMP). Seeds, configs and the git
+  commit of every run are stored in `results/*/run_meta.json`; corruptions at test time are seeded and
+  identical for every model. Expect small differences (the seed-to-seed spread is in the tables).
+- Kaggle runs used the Kaggle image's PyTorch/CUDA; `requirements-lock.txt` lists the Mac environment used for
+  the demo, figures and report.
+- Checkpoints are not in git (size). They are in the outputs of the Kaggle notebooks
+  `bright-turkey-final-runs` and `bright-turkey-post-final-analysis` (private to the author's account).
 
 ## Demo
 

@@ -1,0 +1,15 @@
+# Exact versions of the environment the demo, figures and report were produced with
+# (Mac, Python 3.11). Kaggle runs used the Kaggle image's torch/CUDA plus
+# segmentation-models-pytorch 0.6.0; see results/*/run_meta.json for the git commit of each run.
+numpy==2.4.6
+scipy==1.17.1
+torch==2.13.0
+torchvision==0.28.0
+segmentation-models-pytorch==0.6.0
+PyYAML==6.0.5
+tifffile==2026.3.3
+imagecodecs==2026.3.6
+remotezip==0.12.6
+gradio==6.34.0
+matplotlib==3.11.2
+pytest>=8.0

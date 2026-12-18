@@ -1,7 +1,7 @@
 # Which sensor to trust, and when to send a field team: reliability-gated optical–SAR fusion for earthquake damage mapping (BRIGHT, Türkiye 2023)
 
 <div class="meta">
-Ismail Uçuran (26587009) · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
+Ismail Uçuran · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
 Code and results: <b>https://github.com/ismailucrn/yzm5110-practical</b> (tag <code>v1.0-submission</code>)<br>
 Every number in this report is generated from <code>results/*/</code> JSON files by <code>scripts/build_report.py</code>.
 </div>
@@ -17,13 +17,6 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > to SAR when optical is missing (0.08), which lets us attach a **reason** to every
 > building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
 > 78% of the destroyed buildings the model got wrong (random: 20 %).
-
-**Contribution.** (1) A *problem formulation* for the coordinator: building-level damage triage from
-optical + SAR under misaligned, noisy, missing and conflicting inputs, evaluated on a seeded corruption grid.
-(2) A *reliability gate* fed with explicit quality signals and weakly supervised from the injected corruption,
-which makes the per-tile modality weights readable. (3) A *capability* the nearest alternatives lack:
-calibrated building-level abstention with a reason label whose correctness is measured, plus a block visiting
-order. The ablation shows honestly that (2) adds interpretability, not accuracy.
 
 ## 1. Problem and user
 
@@ -44,6 +37,12 @@ optical tile can show the wrong place or an outdated scene. A model that silentl
 dangerous for a coordinator. Our goal is a model that (a) decides per tile how much to trust each sensor and
 (b) says "send a field team" for buildings it is unsure about, with a reason.
 
+**How usefulness is measured (success criteria, fixed before the final runs).** S1: clean mIoU of the full
+model no more than 1 point below early fusion. S2: a consistent advantage on the mean of the corruption grid,
+in every seed. S3: for the *destroyed* class, abstention clearly better than random (AURC). S4: lower
+calibration error (ECE) under corruption. S5: the gate costs less than 10 % of inference time. Outcomes are
+in §7.
+
 ## 2. Related work
 
 **Dataset and benchmark.** BRIGHT [1] pairs pre-event Maxar optical images with post-event Capella/Umbra
@@ -60,6 +59,33 @@ learns implicit reliability scores for optical–SAR detection under missing mod
 Soft Dice Confidence [7] decides per image for segmentation. We decide per building, explain with the fusion
 gate's own signals, and *measure* whether the explanation is right by injecting known corruptions.
 
+### 2.1 Comparison with the nearest alternatives
+
+| Approach | Inputs | Handles degraded inputs? | Says which sensor it trusts? | Abstains / explains? | Gap we address |
+|---|---|---|---|---|---|
+| BRIGHT baselines [1] (UNet, ChangeMamba, …) | pre optical + post SAR | no; pairs assumed registered | no (implicit fusion) | no | robustness and uncertainty untested |
+| BRIGHT challenge 2026 [2] | pre optical + post SAR | no; pre-registered pairs | no | no; calibration named as bottleneck | calibration, abstention |
+| ADSFNet [3] | pre optical + post SAR | no | attention weights, not reported per input quality | no | degraded inputs |
+| Middle fusion, Russo et al. [4] | SAR + optical + footprints | partly ("modality configurations") | no | no | per-tile reliability |
+| QDFNet [5] | optical + SAR (detection) | yes, missing modality | implicit learned quality | no | explicit, readable signals; damage task |
+| SHRUG-FM [6] | single sensor | OOD inputs | n/a (one sensor) | yes, rule-based reasons | two-sensor fusion; reasons checked against known faults |
+| **This work** | pre optical + post SAR + footprints | **yes: shift, speckle, missing, wrong tile, clouds** | **yes: per-tile w<sub>opt</sub>, w<sub>sar</sub>** | **yes: calibrated per building, with a reason and a block order** | — |
+
+### 2.2 Novelty statement
+
+- **What is unsolved in the alternatives?** Optical–SAR damage models are trained and tested on registered,
+  complete pairs; none reports what happens when one input is shifted, noisy, missing or from the wrong scene,
+  and none tells the user when not to trust a prediction.
+- **What do we add?** A reliability gate on explicit quality signals that sets per-tile modality weights, and
+  calibrated building-level abstention ("send a field team") with a reason derived from the same signals,
+  plus a block visiting order for the coordinator.
+- **Why does this need two modalities?** SAR is the only post-event evidence but is speckled and fails in
+  some acquisitions; optical gives the pre-event context but no damage. Deciding *which* to trust, and saying
+  so, only exists when two sensors can disagree or fail independently.
+- **Which experiment tests it?** The unimodal comparison (I10) measures what each sensor contributes; the
+  ablation (I11) separates gate, gate supervision and augmentation; the corruption grid (I12) tests
+  robustness; the reason-agreement analysis (§6) checks whether the explanations are right.
+
 ## 3. Data
 
 We use the Türkiye 2023 subset of BRIGHT: 1,114 tiles of 1024 × 1024 px at 0.3–0.35 m, split with BRIGHT's
@@ -71,6 +97,14 @@ evaluation uses full tiles. Buildings are the connected components of each damag
 probability is the mean of its pixels. Licences: optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0; no imagery is
 in the repository.
 
+**Access and ethics.** BRIGHT is openly available (Zenodo 14619797; Hugging Face mirror `Kullervo/BRIGHT`,
+downloaded at a pinned revision) for non-commercial research. The imagery shows private buildings at
+sub-metre resolution, but only damage labels are used and no person is identifiable. The main ethical risk
+is in use: a wrong *intact* label can delay rescue, so the system is designed as decision *support* — it never
+removes a building from consideration, it orders blocks and flags uncertain buildings for a human field check,
+and the final dispatch decision stays with the coordinator. The model is trained on one event and one region;
+it must not be deployed elsewhere without validation, and its failure modes (§6, §7) should be shown to users.
+
 ## 4. Method
 
 **Baseline (I9).** Early fusion: optical (3) + SAR (1) + footprint (1) channels into one ImageNet-pretrained
@@ -81,6 +115,11 @@ earlier augmented runs).
 **Two-branch fusion.** One ResNet-34 encoder per modality (each also sees the footprint). At every encoder
 scale the features are fused as F = w<sub>opt</sub> · F<sub>opt</sub> + w<sub>sar</sub> · F<sub>sar</sub> and
 passed to one shared decoder. The ungated ablation fixes w = (0.5, 0.5).
+
+![Architecture. Each modality has its own ResNet-34 encoder (both also see the footprint mask). The gate
+turns six quality signals and pooled deepest features into per-tile weights that fuse the encoders at every
+scale; one decoder predicts damage per pixel, which is averaged per building, temperature-scaled and either
+accepted or sent to a field team with a reason.](figures/architecture.png)
 
 **Reliability gate.** Six cheap signals per tile: edge-map normalised cross-correlation between optical and
 SAR at zero shift, its peak over shifts up to 16 px and the peak's offset (alignment); the log equivalent
@@ -325,7 +364,9 @@ absolute numbers are not comparable with BRIGHT's. (3) Tiles in the standard spl
 so train–test leakage through shared context is possible; a city-wise split was not run. (4) Corruptions are
 synthetic; real misregistration and real speckle differ. (5) The alignment signal does not work on this data.
 (6) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
-signals. (7) The error analysis uses one seed per model.
+signals. (7) The error analysis uses one seed per model. (8) Reproducibility: data is downloaded at a pinned
+Hugging Face revision; GPU training is not bit-exact across hardware, so re-runs differ within the seed
+spread reported here. Configs, seeds and the git commit of every run are stored with its results.
 
 **Conclusion.** Corruption augmentation with two encoders gives robustness without losing clean accuracy;
 a reliability gate does not add accuracy, but with weak supervision it becomes a readable statement of which

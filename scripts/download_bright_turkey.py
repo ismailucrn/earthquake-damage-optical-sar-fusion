@@ -24,10 +24,11 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+HF_REVISION = "main"  # pinned to the commit used for the reported runs, see README
 SOURCES = {
     # Hugging Face mirror of the same zips; supports range requests and is the default
     # because Zenodo answers 403 ("unusual traffic") to Kaggle and some home networks.
-    "hf": "https://huggingface.co/datasets/Kullervo/BRIGHT/resolve/main/{name}",
+    "hf": "https://huggingface.co/datasets/Kullervo/BRIGHT/resolve/{revision}/{name}",
     "zenodo": "https://zenodo.org/records/14619797/files/{name}?download=1",
 }
 ZIPS = {"pre-event": "pre-event.zip", "post-event": "post-event.zip", "target": "target.zip"}
@@ -98,6 +99,8 @@ def main() -> None:
     ap.add_argument("--prefix", default=PREFIX)
     ap.add_argument("--only", choices=list(ZIPS), nargs="*", help="subset of archives (default: all)")
     ap.add_argument("--source", choices=list(SOURCES), default="hf", help="download mirror (default: hf)")
+    ap.add_argument("--revision", default=HF_REVISION,
+                    help="Hugging Face dataset revision (commit hash) for reproducibility; 'main' for the latest")
     ap.add_argument("--list-only", action="store_true", help="print member counts and sizes, download nothing")
     ap.add_argument("--full", action="store_true", help="download whole zips instead of range requests")
     ap.add_argument("--keep-zip", action="store_true", help="with --full, keep the zip after extraction")
@@ -108,7 +111,7 @@ def main() -> None:
     for kind in ["target", "post-event", "pre-event"]:
         if args.only and kind not in args.only:
             continue
-        url = SOURCES[args.source].format(name=ZIPS[kind])
+        url = SOURCES[args.source].format(name=ZIPS[kind], revision=args.revision)
         if args.full:
             full_mode(kind, url, out, args.prefix, args.keep_zip)
         else:

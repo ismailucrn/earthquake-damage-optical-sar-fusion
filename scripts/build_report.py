@@ -218,8 +218,11 @@ def main() -> None:
     ap.add_argument("--split", default="test")
     ap.add_argument("--src", default=str(REPORT / "report.md"))
     ap.add_argument("--pdf", action="store_true")
+    ap.add_argument("--student-id", default="", help="printed on page 1 of the submitted PDF only")
+    ap.add_argument("--pdf-name", default=PDF_NAME)
     args = ap.parse_args()
     ctx, extra = build_context(Path(args.results), args.split)
+    ctx["student_id"] = f" ({args.student_id})" if args.student_id else ""
     md = render(Path(args.src).read_text(), ctx, extra)
     build = REPORT / "build"
     build.mkdir(parents=True, exist_ok=True)
@@ -231,8 +234,8 @@ def main() -> None:
                         "--resource-path", str(REPORT), "--css", str(REPORT / "report.css"),
                         "--metadata", "pagetitle=YZM5110 Practical"], check=True)
         if args.pdf:
-            to_pdf(html.resolve(), (REPORT / PDF_NAME).resolve())
-            print(REPORT / PDF_NAME)
+            to_pdf(html.resolve(), (REPORT / args.pdf_name).resolve())
+            print(REPORT / args.pdf_name)
     print(out_md)
 
 
