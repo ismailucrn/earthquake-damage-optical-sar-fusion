@@ -1,0 +1,16 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-error-analysis-extra",
+  "title": "BRIGHT Turkey error analysis extra",
+  "code_file": "error_analysis_extra.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+    "KAGGLE_USERNAME/bright-turkey-final-runs"
+  ],
+  "competition_sources": []
+}
