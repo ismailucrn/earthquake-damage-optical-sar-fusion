@@ -24,7 +24,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-HF_REVISION = "main"  # pinned to the commit used for the reported runs, see README
+HF_REVISION = "46f202d9520cb0844a6ca4679d016d0d27a6d58c"  # pinned to the commit used for the reported runs, see README
 SOURCES = {
     # Hugging Face mirror of the same zips; supports range requests and is the default
     # because Zenodo answers 403 ("unusual traffic") to Kaggle and some home networks.
