@@ -1,0 +1,14 @@
+body { font-family: "DejaVu Serif", Georgia, serif; font-size: 10.5pt; line-height: 1.42; color: #191919; max-width: none; margin: 0; }
+h1 { font-family: "DejaVu Sans", sans-serif; font-size: 17pt; margin: 0 0 4pt; }
+h2 { font-family: "DejaVu Sans", sans-serif; font-size: 13pt; margin: 16pt 0 5pt; border-bottom: 1px solid #ddd; padding-bottom: 2pt; }
+h3 { font-family: "DejaVu Sans", sans-serif; font-size: 11pt; margin: 11pt 0 4pt; }
+p { margin: 0 0 6pt; text-align: justify; }
+table { border-collapse: collapse; font-family: "DejaVu Sans", sans-serif; font-size: 7.6pt; margin: 6pt 0 10pt; width: 100%; page-break-inside: avoid; }
+th, td { border-bottom: 1px solid #e3e3e3; padding: 2.5pt 4pt; text-align: left; }
+th { border-bottom: 1.5px solid #999; }
+img { max-width: 100%; display: block; margin: 6pt auto 2pt; page-break-inside: avoid; }
+figure { margin: 6pt 0 10pt; page-break-inside: avoid; }
+figcaption, .caption { font-size: 8.5pt; color: #555; text-align: center; }
+code { font-size: 8.8pt; }
+.meta { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #444; margin-bottom: 10pt; }
+blockquote { margin: 6pt 0; padding: 4pt 10pt; border-left: 3px solid #257de0; background: #f5f8fd; }

@@ -1,0 +1,240 @@
+"""Build the report from docs/report/report.md + results/*/ JSON (no number is typed by hand).
+
+    python scripts/build_report.py                  # -> docs/report/build/report.md, .html
+    python scripts/build_report.py --pdf            # + Ucuran_YZM5110_Practical.pdf (needs node + playwright)
+
+Template syntax inside report.md:
+    {{gated.clean:.3f}}   a value from the context built below (dotted path, optional format)
+    {{table:main}}        a generated table (main, grid, gate, selective, errors, reasons, blocks, benchmark)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import numpy as np
+
+import _path  # noqa: F401
+import make_tables as mt
+
+ROOT = Path(__file__).resolve().parents[1]
+REPORT = ROOT / "docs/report"
+PDF_NAME = "Ucuran_YZM5110_Practical.pdf"
+EA_CONDS = [("clean", "Clean"), ("sar_shift_8", "SAR shift 8 px"), ("sar_speckle_L1", "Speckle L=1"),
+            ("optical_missing", "Optical missing"), ("optical_swap", "Optical wrong tile"), ("sar_missing", "SAR missing")]
+EA_MODELS = [("final_gated_s0", "Full model"), ("final_baseline_s0", "Early fusion")]
+
+
+def _load(p: Path):
+    return json.loads(p.read_text()) if p.exists() else None
+
+
+# --------------------------------------------------------------------------- context
+def build_context(results: Path, split: str) -> tuple[dict, dict]:
+    mt.LABEL = mt.FINAL_LABEL
+    runs = mt.collect(results, split, None, prefix="final_", order=mt.FINAL_ORDER)
+    ctx: dict = {"split": split}
+    for name, r in runs.items():
+        g = r["grid"]
+        corr = [v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]
+        d = {"clean": g["clean"]["pixel"]["mIoU"], "corr": float(np.mean(corr)), "seeds": r["n_seeds"],
+             "clean_std": r["clean_std"], "corr_std": r["corr_std"], "bf1": g["clean"]["building"]["macro_F1"],
+             "cond": {k: v["pixel"]["mIoU"] for k, v in g.items()},
+             "iou": g["clean"]["pixel"]["IoU"]}
+        if "gate" in g["clean"]:
+            d["w"] = {k: v["gate"]["w_opt_mean"] for k, v in g.items() if "gate" in v}
+        s = r["selective"]
+        if s:
+            c = s["conditions"]
+            d["T"] = s["temperature"]
+            d["ece_clean"] = c["clean"]["ECE_cal"]
+            d["ece_corr"] = float(np.mean([v["ECE_cal"] for k, v in c.items() if k != "clean"]))
+            d["ece_corr_min"] = float(np.min([v["ECE_cal"] for k, v in c.items() if k != "clean"]))
+            d["ece_corr_max"] = float(np.max([v["ECE_cal"] for k, v in c.items() if k != "clean"]))
+            for key in ("AURC", "AURC_destroyed", "random_risk_destroyed", "missed_destroyed_caught@10",
+                        "missed_destroyed_caught@20", "missed_destroyed_caught@30"):
+                d[key.replace("@", "_")] = c["clean"].get(key)
+        ctx[name] = d
+    # per-seed corrupted means of the key models (for the S2 criterion)
+    for name in ("baseline", "gated", "two_branch_aug", "gated_nosup"):
+        vals = []
+        for dd in sorted(results.glob(f"final_{name}_s*")):
+            g = _load(dd / f"grid_{split}.json")
+            if g:
+                vals.append(float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"])))
+        if vals and name in ctx:
+            ctx[name]["corr_seeds_min"], ctx[name]["corr_seeds_max"] = min(vals), max(vals)
+    bench = _load(results / "benchmark_t4.json") or []
+    ctx["bench"] = {Path(b["model"]).name: b for b in bench}
+    ea = {}
+    for run, _ in EA_MODELS:
+        e = _load(results / run / f"error_analysis_{split}.json")
+        if e:
+            ea[run] = e
+    ctx["ea"] = {}
+    if "final_gated_s0" in ea:
+        e = ea["final_gated_s0"]
+        c = e["conditions"]
+        ab = c["clean"]["errors"]["abstained"]
+        ctx["ea"] = {
+            "n": c["clean"]["n_buildings"], "coverage": c["clean"]["coverage"],
+            "acc_accepted": c["clean"]["accuracy_accepted"],
+            "abstained": sum(ab.values()), "abstained_correct": ab["correct"],
+            "threshold": e["confidence_threshold"], "T": e["temperature"],
+            "shift_max": e["reason_thresholds"]["shift_max"],
+            "agree": {k: v["reason_agreement"] for k, v in c.items()},
+            "missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
+            "cov": {k: v["coverage"] for k, v in c.items()},
+            "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()},
+        }
+    if "final_baseline_s0" in ea:
+        c = ea["final_baseline_s0"]["conditions"]
+        ctx["ea_base"] = {"missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
+                          "cov": {k: v["coverage"] for k, v in c.items()},
+                          "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
+    return ctx, {"runs": runs, "ea": ea}
+
+
+# --------------------------------------------------------------------------- tables
+def table_errors(ea: dict) -> list[str]:
+    rows = ["| Condition | Model | coverage | accuracy (accepted) | missed destroyed, accepted | missed destroyed, flagged | "
+            "false alarms, accepted | destroyed in top-10 % blocks |", "|---|---|---|---|---|---|---|---|"]
+    for cond, lab in EA_CONDS:
+        for run, mlab in EA_MODELS:
+            if run not in ea or cond not in ea[run]["conditions"]:
+                continue
+            c = ea[run]["conditions"][cond]
+            rows.append(f"| {lab} | {mlab} | {c['coverage']:.2f} | {c['accuracy_accepted']:.3f} | "
+                        f"{c['errors']['accepted']['missed_destroyed']} | {c['errors']['abstained']['missed_destroyed']} | "
+                        f"{c['errors']['accepted']['false_alarm']} | {c['blocks']['destroyed_in_top10pct_blocks']:.2f} |")
+    return rows
+
+
+def table_reasons(ea: dict) -> list[str]:
+    if "final_gated_s0" not in ea:
+        return []
+    e = ea["final_gated_s0"]
+    names = e["reasons"]
+    rows = ["| Condition | flagged | expected reason | agreement | " + " | ".join(n.replace("_", " ") for n in names) + " |",
+            "|" + "---|" * (4 + len(names))]
+    for cond, lab in EA_CONDS:
+        c = e["conditions"].get(cond)
+        if not c:
+            continue
+        r = c["reasons_abstained"]
+        rows.append(f"| {lab} | {sum(r.values())} | {c['expected_reason'].replace('_', ' ')} | {mt._f(c['reason_agreement'], 2)} | "
+                    + " | ".join(str(r[n]) for n in names) + " |")
+    return rows
+
+
+def table_categories(ea: dict) -> list[str]:
+    if "final_gated_s0" not in ea:
+        return []
+    c = ea["final_gated_s0"]["conditions"]["clean"]["errors"]
+    cats = list(c["accepted"])
+    rows = ["| | " + " | ".join(k.replace("_", " ") for k in cats) + " |", "|" + "---|" * (len(cats) + 1)]
+    for part in ("accepted", "abstained"):
+        rows.append(f"| {'accepted' if part == 'accepted' else 'sent to field team'} | "
+                    + " | ".join(str(c[part][k]) for k in cats) + " |")
+    return rows
+
+
+def table_benchmark(bench: dict, runs: dict) -> list[str]:
+    rows = ["| Model | params (M) | ms / 1024² tile (T4, AMP) | peak memory (MB) | gate share |", "|---|---|---|---|---|"]
+    for key, b in bench.items():
+        lab = mt.FINAL_LABEL.get(key, key)
+        share = f"{100 * b['gate_share']:.1f} %" if "gate_share" in b else "–"
+        rows.append(f"| {lab} | {b['params_M']:.1f} | {b['ms_per_tile']:.0f} | {b['peak_mem_MB']:.0f} | {share} |")
+    return rows
+
+
+def table_blocks(ea: dict) -> list[str]:
+    rows = ["| Condition | Model | top 5 % | top 10 % | top 20 % |", "|---|---|---|---|---|"]
+    for cond, lab in EA_CONDS:
+        for run, mlab in EA_MODELS:
+            if run in ea and cond in ea[run]["conditions"]:
+                b = ea[run]["conditions"][cond]["blocks"]
+                rows.append(f"| {lab} | {mlab} | {b['destroyed_in_top5pct_blocks']:.2f} | "
+                            f"{b['destroyed_in_top10pct_blocks']:.2f} | {b['destroyed_in_top20pct_blocks']:.2f} |")
+    return rows
+
+
+# --------------------------------------------------------------------------- render
+def _get(ctx: dict, path: str):
+    cur = ctx
+    for part in path.split("."):
+        cur = cur[part] if isinstance(cur, dict) else getattr(cur, part)
+    return cur
+
+
+def render(text: str, ctx: dict, extra: dict) -> str:
+    tables = {
+        "main": lambda: mt.table_main(extra["runs"]), "grid": lambda: mt.table_grid(extra["runs"]),
+        "gate": lambda: mt.table_gate(extra["runs"]), "selective": lambda: mt.table_selective(extra["runs"]),
+        "errors": lambda: table_errors(extra["ea"]), "reasons": lambda: table_reasons(extra["ea"]),
+        "categories": lambda: table_categories(extra["ea"]), "blocks": lambda: table_blocks(extra["ea"]),
+        "benchmark": lambda: table_benchmark(ctx["bench"], extra["runs"]),
+    }
+
+    def sub(m: re.Match) -> str:
+        expr = m.group(1).strip()
+        if expr.startswith("table:"):
+            return "\n".join(tables[expr[6:]]())
+        path, _, fmt = expr.partition(":")
+        # keys may contain '@'-free names like sar_shift_8; allow bracket-free dotted access
+        val = _get(ctx, path)
+        if fmt.endswith("%"):
+            return format(val, fmt)
+        return format(val, fmt) if fmt else str(val)
+
+    return re.sub(r"\{\{(.+?)\}\}", sub, text)
+
+
+def to_pdf(html: Path, pdf: Path) -> None:
+    js = f"""
+const {{ chromium }} = require('playwright');
+(async () => {{
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.goto('file://{html}', {{ waitUntil: 'load' }});
+  await p.pdf({{ path: '{pdf}', format: 'A4', printBackground: true,
+    margin: {{ top: '18mm', bottom: '18mm', left: '17mm', right: '17mm' }},
+    displayHeaderFooter: true, headerTemplate: '<span></span>',
+    footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#666">'
+      + '<span class="pageNumber"></span> / <span class="totalPages"></span></div>' }});
+  await b.close();
+}})();
+"""
+    subprocess.run(["node", "-e", js], check=True)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--results", default=str(ROOT / "results"))
+    ap.add_argument("--split", default="test")
+    ap.add_argument("--src", default=str(REPORT / "report.md"))
+    ap.add_argument("--pdf", action="store_true")
+    args = ap.parse_args()
+    ctx, extra = build_context(Path(args.results), args.split)
+    md = render(Path(args.src).read_text(), ctx, extra)
+    build = REPORT / "build"
+    build.mkdir(parents=True, exist_ok=True)
+    out_md = build / "report.md"
+    out_md.write_text(md)
+    if shutil.which("pandoc"):
+        html = build / "report.html"
+        subprocess.run(["pandoc", str(out_md), "-o", str(html), "--standalone", "--embed-resources",
+                        "--resource-path", str(REPORT), "--css", str(REPORT / "report.css"),
+                        "--metadata", "pagetitle=YZM5110 Practical"], check=True)
+        if args.pdf:
+            to_pdf(html.resolve(), (REPORT / PDF_NAME).resolve())
+            print(REPORT / PDF_NAME)
+    print(out_md)
+
+
+if __name__ == "__main__":
+    main()

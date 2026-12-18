@@ -1,0 +1,359 @@
+# Which sensor to trust, and when to send a field team: reliability-gated optical–SAR fusion for earthquake damage mapping (BRIGHT, Türkiye 2023)
+
+<div class="meta">
+Ismail Uçuran · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
+Code and results: <b>https://github.com/ismailucrn/yzm5110-practical</b> (tag <code>v1.0-submission</code>)<br>
+Every number in this report is generated from <code>results/*/</code> JSON files by <code>scripts/build_report.py</code>.
+</div>
+
+> **Summary.** We map building damage after the 6 February 2023 Kahramanmaraş earthquakes from a pre-event
+> optical image and a post-event SAR image, with building footprints known. A two-branch UNet fuses the two
+> encoders with per-tile weights from a small *reliability gate* fed with cheap quality signals. On the test
+> split the full model matches the early-fusion baseline on clean data (0.441 vs
+> 0.440 mIoU) and is more robust over 14 corruptions (0.422 vs
+> 0.369), but the robustness comes from corruption **augmentation**: an ungated two-branch model
+> trained the same way does as well (0.423). What the supervised gate adds is
+> *interpretability*: it moves to optical when SAR is missing (w<sub>opt</sub> = 0.91) and
+> to SAR when optical is missing (0.08), which lets us attach a **reason** to every
+> building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
+> 78% of the destroyed buildings the model got wrong (random: 20 %).
+
+## 1. Problem and user
+
+**User.** A search-and-rescue coordinator in the first 24–72 hours after an earthquake, who must decide which
+blocks to send teams to. Footprints are known from OSM or the cadastre, so the task is *damage
+classification inside known footprints* (intact / damaged / destroyed), the setting of BRIGHT Table 7 [1].
+
+**Why two modalities.** Optical imagery is rarely usable right after an event (clouds, night), so the
+post-event image is SAR, which sees through both. SAR is the only evidence of damage, but it is single-channel,
+speckled and hard to read without context. The pre-event optical image shows what the building looked like;
+it cannot show damage. With footprints given, part of the optical contribution is already in the input, and
+BRIGHT reports only a small optical gain in this setting [1]. We therefore treat **SAR-only** as the main
+unimodal competitor and report honestly where optical does not help.
+
+**What goes wrong in practice.** The two images come from different sensors and dates: SAR can be shifted
+relative to the optical image, extra speckle appears in some acquisitions, one image can be missing, or the
+optical tile can show the wrong place or an outdated scene. A model that silently trusts a broken input is
+dangerous for a coordinator. Our goal is a model that (a) decides per tile how much to trust each sensor and
+(b) says "send a field team" for buildings it is unsure about, with a reason.
+
+## 2. Related work
+
+**Dataset and benchmark.** BRIGHT [1] pairs pre-event Maxar optical images with post-event Capella/Umbra
+SAR at 0.3–1 m for 14 disasters; it is the data of the 2025 IEEE GRSS Data Fusion Contest. Its baselines
+reach 65–68 mIoU over all events (4 classes, background included), 49–53 on Türkiye alone. The
+2026 BRIGHT challenge report [2] moves to instance level, uses pre-registered pairs and does not study
+misalignment, missing inputs or uncertainty; its runner-up points to calibration of the *damaged* class as
+the bottleneck. **Optical–SAR damage fusion.** ADSFNet [3] adds difference attention and state-space blocks and
+optimises clean accuracy on BRIGHT; Russo et al. [4] compare early, middle and late fusion with footprints as a
+prior and find middle fusion best, which matches our two-branch design. **Quality-aware fusion.** QDFNet [5]
+learns implicit reliability scores for optical–SAR detection under missing modalities. We instead use
+*explicit* signals (alignment, speckle, missing flags), which is what makes reasons possible.
+**Abstention.** SHRUG-FM [6] lets single-sensor Earth-observation models abstain with explainable rules;
+Soft Dice Confidence [7] decides per image for segmentation. We decide per building, explain with the fusion
+gate's own signals, and *measure* whether the explanation is right by injecting known corruptions.
+
+## 3. Data
+
+We use the Türkiye 2023 subset of BRIGHT: 1,114 tiles of 1024 × 1024 px at 0.3–0.35 m, split with BRIGHT's
+`standard_ML` lists into 777 / 113 / 224 train / val / test tiles (`data/splits/`). Labels: 0 background,
+1 intact, 2 damaged, 3 destroyed. Damaged + destroyed buildings are only about 6 % of the buildings, a strong
+class imbalance. SAR is delivered as uint8; it is normalised with train-set statistics only. The footprint
+mask (label > 0) is an extra input channel. Training uses random 512 crops with flips and rotations;
+evaluation uses full tiles. Buildings are the connected components of each damage class; a building's
+probability is the mean of its pixels. Licences: optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0; no imagery is
+in the repository.
+
+## 4. Method
+
+**Baseline (I9).** Early fusion: optical (3) + SAR (1) + footprint (1) channels into one ImageNet-pretrained
+ResNet-34 UNet (`segmentation_models_pytorch`), loss cross-entropy + Lovász (as in BRIGHT), with
+inverse-square-root class weights (added in the final round after the *damaged* class collapsed to IoU 0 in
+earlier augmented runs).
+
+**Two-branch fusion.** One ResNet-34 encoder per modality (each also sees the footprint). At every encoder
+scale the features are fused as F = w<sub>opt</sub> · F<sub>opt</sub> + w<sub>sar</sub> · F<sub>sar</sub> and
+passed to one shared decoder. The ungated ablation fixes w = (0.5, 0.5).
+
+**Reliability gate.** Six cheap signals per tile: edge-map normalised cross-correlation between optical and
+SAR at zero shift, its peak over shifts up to 16 px and the peak's offset (alignment); the log equivalent
+number of looks of SAR in homogeneous windows (speckle); and two missing-input flags. They are concatenated
+with 32-d projections of both encoders' pooled deepest features and mapped by a two-layer MLP and softmax to
+(w<sub>opt</sub>, w<sub>sar</sub>). The last layer starts at zero, so training starts from the ungated model.
+Its cost is 2.6 ms per tile, 4.1% of the full model's time.
+
+**Corruption augmentation and gate supervision.** During training, half of the samples get exactly one
+corruption: SAR shift 0–16 px, gamma speckle, SAR or optical dropped, optical replaced by another tile, or
+optical cloud patches. The *same* augmentation is used for the ungated model so that gains can be attributed.
+Because we know which corruption was applied, we can also derive a target weight (e.g. SAR missing → trust
+optical) and add a small soft cross-entropy on the gate output (weight 0.2); the ablation without it is
+"gated, no gate supervision".
+
+**Calibration and abstention.** A temperature is fitted on clean **validation** buildings (NLL) and applied
+unchanged to every test condition. A building is *sent to a field team* when its calibrated top probability is
+below the threshold that gives 80 % coverage on clean validation. Each flagged building gets a reason from its
+tile's signals, with thresholds set at the 5 % tails of clean validation tiles: SAR missing → optical missing →
+misalignment (peak offset high and zero-shift correlation low) → high speckle → optical conflict (low
+correlation at any shift) → otherwise "model uncertain". Buildings are also aggregated into 256 px blocks,
+ranked by Σ P(destroyed) × area, to give the coordinator a visiting order.
+
+**Training.** AdamW, cosine schedule with warm-up, AMP, ~5,000 iterations, batch 8, on Kaggle T4 GPUs.
+Three seeds for the four key models, one for the other ablation rows. All configs are in `configs/final/`.
+
+**Corruption grid (I12).** Applied at test time only, with a fixed seed so every model sees identical
+inputs: SAR shift 2/4/8/16 px; speckle L = 8/4/2/1; optical missing; optical from another tile; SAR missing;
+optical clouds 10/30/50 %. Fourteen conditions plus clean.
+
+## 5. Results
+
+### 5.1 Clean performance, unimodal models and ablations (I9–I11)
+
+Test split, pixel mIoU over the three damage classes inside footprints (background excluded, so the numbers
+are lower than BRIGHT's 4-class mIoU), building-level macro F1, and the mean over the 14 corrupted conditions.
+Mean ± standard deviation over seeds where 3 seeds were run.
+
+| Model | seeds | clean mIoU | intact | damaged | destroyed | building F1 | corrupted mean mIoU | params (M) | train min |
+|---|---|---|---|---|---|---|---|---|---|
+| Early fusion (I9) | 3 | 0.440 ± 0.001 | 0.914 | 0.159 | 0.248 | 0.512 | 0.369 ± 0.008 | 24.4 | 35 |
+| SAR only | 1 | 0.413 | 0.906 | 0.112 | 0.220 | 0.497 | 0.389 | 24.4 | 36 |
+| Optical only | 1 | 0.395 | 0.893 | 0.157 | 0.135 | 0.453 | 0.378 | 24.4 | 34 |
+| Two-branch, fixed 0.5 | 1 | 0.448 | 0.905 | 0.164 | 0.274 | 0.520 | 0.398 | 45.7 | 37 |
+| Gated, no aug | 1 | 0.452 | 0.911 | 0.167 | 0.276 | 0.523 | 0.412 | 45.8 | 37 |
+| Early fusion + aug | 1 | 0.420 | 0.918 | 0.125 | 0.217 | 0.496 | 0.413 | 24.4 | 36 |
+| Two-branch fixed 0.5 + aug | 3 | 0.441 ± 0.007 | 0.916 | 0.141 | 0.266 | 0.514 | 0.423 ± 0.004 | 45.7 | 40 |
+| Gated + aug, no gate supervision | 3 | 0.440 ± 0.009 | 0.920 | 0.151 | 0.251 | 0.516 | 0.425 ± 0.005 | 45.8 | 41 |
+| **Full: gated + aug + gate supervision** | 3 | 0.441 ± 0.008 | 0.916 | 0.148 | 0.260 | 0.521 | 0.422 ± 0.004 | 45.8 | 42 |
+
+**Unimodal (I10).** SAR alone (0.413) is clearly better than optical alone
+(0.395), and the early-fusion baseline adds 0.440 − 0.413
+on top of SAR only. Optical alone can only learn a prior from building appearance, which is visible in its
+low *destroyed* IoU (0.135). This agrees with BRIGHT's finding that with known
+footprints the optical gain is small.
+
+**Ablation (I11).** Without augmentation, separate encoders already help a little (two-branch
+0.448, gated 0.452, one seed each). With augmentation, the three
+two-branch variants are within one standard deviation of each other on both clean and corrupted data
+(two-branch 0.423 ± 0.004, gated without supervision
+0.425 ± 0.005, full 0.422 ± 0.004).
+**The gate does not improve the score; augmentation does.** Augmenting the early-fusion model costs clean
+accuracy (0.420) — the second encoder seems to be what lets a model absorb the
+corruptions without losing clean performance.
+
+### 5.2 Robustness to missing, noisy and conflicting inputs (I12)
+
+| Model | clean | sar_shift_16 | sar_speckle_L1 | sar_missing | optical_missing | optical_swap | optical_cloud_50 |
+|---|---|---|---|---|---|---|---|
+| Early fusion (I9) | 0.440 | 0.436 | 0.318 | 0.333 | 0.275 | 0.360 | 0.288 |
+| SAR only | 0.413 | 0.414 | 0.314 | 0.319 | 0.413 | 0.413 | 0.413 |
+| Optical only | 0.395 | 0.395 | 0.395 | 0.395 | 0.308 | 0.314 | 0.342 |
+| Two-branch, fixed 0.5 | 0.448 | 0.437 | 0.341 | 0.367 | 0.337 | 0.377 | 0.373 |
+| Gated, no aug | 0.452 | 0.441 | 0.357 | 0.376 | 0.370 | 0.387 | 0.415 |
+| Early fusion + aug | 0.420 | 0.415 | 0.410 | 0.375 | 0.414 | 0.391 | 0.401 |
+| Two-branch fixed 0.5 + aug | 0.441 | 0.438 | 0.414 | 0.377 | 0.394 | 0.402 | 0.416 |
+| Gated + aug, no gate supervision | 0.440 | 0.436 | 0.413 | 0.383 | 0.403 | 0.410 | 0.417 |
+| **Full: gated + aug + gate supervision** | 0.441 | 0.436 | 0.394 | 0.370 | 0.399 | 0.401 | 0.426 |
+
+![Pixel mIoU under increasing SAR shift and speckle (test, mean over seeds).](figures/robustness_test.png)
+
+Three observations. (i) **SAR shifts up to 16 px barely matter** for any model (early fusion
+0.436 at 16 px): at 0.3 m, 16 px is ~5 m, and per-building averaging absorbs it.
+(ii) **Speckle and missing optical break the non-augmented models**: under speckle L = 1 early fusion drops to
+0.318 while the augmented two-branch models keep 0.414 (ungated) and 0.413 (gate without supervision). Gate supervision
+costs something here (full 0.394 vs unsupervised gate
+0.413): the target pushes weight to optical, which carries less damage
+information than noisy SAR. (iii) **With SAR missing every fused model is worse than optical only**
+(full 0.370 vs 0.395); a dedicated optical fallback would
+be the better engineering choice for that case, and the abstention below is the safety net.
+
+### 5.3 What the gate learned
+
+| Model | clean | sar_shift_16 | sar_speckle_L1 | sar_missing | optical_missing | optical_swap | optical_cloud_50 |
+|---|---|---|---|---|---|---|---|
+| Gated, no aug | 0.51 | 0.51 | 0.52 | 0.51 | 0.51 | 0.51 | 0.50 |
+| Gated + aug, no gate supervision | 0.40 | 0.40 | 0.44 | 0.48 | 0.40 | 0.40 | 0.40 |
+| **Full: gated + aug + gate supervision** | 0.48 | 0.50 | 0.73 | 0.91 | 0.08 | 0.15 | 0.44 |
+
+![Mean optical weight per test condition.](figures/gate_weights_test.png)
+
+Without supervision the gate's weights barely move between conditions (table above): end-to-end training alone
+does not make it react to input quality, even with corruption augmentation. With the weak supervision derived
+from the known corruption, it reacts as intended and stays near 0.5 on clean data. This is the interpretable
+part of the model that the abstention reasons build on.
+
+### 5.4 Calibration and abstention
+
+| Model | T | ECE raw | ECE cal | AURC | missed destroyed caught @20% (max-prob) | @20% (triage) |
+|---|---|---|---|---|---|---|
+| Early fusion (I9) | 0.80 | 0.044 | 0.022 | 0.0107 | 0.76 | 0.76 |
+| SAR only | 0.79 | 0.049 | 0.022 | 0.0104 | 0.76 | 0.75 |
+| Optical only | 0.82 | 0.030 | 0.010 | 0.0133 | 0.69 | 0.68 |
+| Two-branch, fixed 0.5 | 0.86 | 0.032 | 0.016 | 0.0111 | 0.72 | 0.80 |
+| Gated, no aug | 0.83 | 0.032 | 0.016 | 0.0110 | 0.70 | 0.75 |
+| Early fusion + aug | 0.73 | 0.047 | 0.015 | 0.0101 | 0.67 | 0.67 |
+| Two-branch fixed 0.5 + aug | 0.77 | 0.039 | 0.012 | 0.0098 | 0.75 | 0.77 |
+| Gated + aug, no gate supervision | 0.78 | 0.039 | 0.014 | 0.0096 | 0.77 | 0.79 |
+| **Full: gated + aug + gate supervision** | 0.78 | 0.033 | 0.010 | 0.0098 | 0.78 | 0.78 |
+
+Random flagging of 20 % of buildings catches 0.20 of the missed destroyed buildings in expectation.
+
+Temperature scaling (fitted on clean val) brings the full model's clean ECE to 0.010; over
+the 14 corrupted test conditions its ECE stays at 0.011–0.022, against
+0.020–0.091 for early fusion. The planned criterion on the
+destroyed-class risk–coverage curve fails: AURC restricted to destroyed buildings is *worse* than random
+abstention (0.766 vs 0.622), because many destroyed buildings
+are predicted *intact* with high confidence. The more useful question for a coordinator is different — of the
+destroyed buildings the model gets wrong, how many end up in the field-team list? Flagging 10 / 20 / 30 % of
+buildings catches 51% / 78% /
+85% of them (random flagging: 10 / 20 / 30 %).
+
+![Share of misclassified destroyed buildings that are flagged, by flagging budget (test, clean).](figures/triage_test.png)
+
+### 5.5 Cost (I13)
+
+| Model | params (M) | ms / 1024² tile (T4, AMP) | peak memory (MB) | gate share |
+|---|---|---|---|---|
+| Early fusion (I9) | 24.4 | 43 | 576 | – |
+| SAR only | 24.4 | 40 | 563 | – |
+| Two-branch fixed 0.5 + aug | 45.7 | 60 | 805 | – |
+| **Full: gated + aug + gate supervision** | 45.8 | 64 | 862 | 4.1 % |
+
+The full model costs about twice the parameters and more time and memory than early fusion, because of the
+second encoder; the gate itself is 4.1% of the time. At 64 ms per
+1024 × 1024 tile on a T4, the 224 test tiles take well under a minute, far inside the 24–72 h window.
+
+## 6. Error analysis (I14)
+
+Test split, seed 0, full model vs early fusion (no augmentation), 14229 buildings. Threshold and
+temperature from clean val; coverage on clean test is 84%.
+
+**Error types on clean data (full model).**
+
+| | correct | missed destroyed | missed damaged | severity confusion | false alarm |
+|---|---|---|---|---|---|
+| accepted | 11729 | 45 | 118 | 15 | 20 |
+| sent to field team | 1302 | 36 | 85 | 125 | 754 |
+
+Accepted buildings are 98.3% correct. The field-team list (2302 buildings) contains
+most false alarms and most severity confusions — the hard, ambiguous cases — but also
+1302 buildings that were in fact classified correctly; that is the price of abstention.
+The dominant remaining failure is *missed damage*: damaged or destroyed buildings accepted as intact.
+
+**Across conditions.**
+
+| Condition | Model | coverage | accuracy (accepted) | missed destroyed, accepted | missed destroyed, flagged | false alarms, accepted | destroyed in top-10 % blocks |
+|---|---|---|---|---|---|---|---|
+| Clean | Full model | 0.84 | 0.983 | 45 | 36 | 20 | 0.65 |
+| Clean | Early fusion | 0.84 | 0.984 | 52 | 71 | 1 | 0.59 |
+| SAR shift 8 px | Full model | 0.84 | 0.983 | 48 | 36 | 19 | 0.64 |
+| SAR shift 8 px | Early fusion | 0.84 | 0.983 | 55 | 74 | 2 | 0.58 |
+| Speckle L=1 | Full model | 0.83 | 0.978 | 66 | 53 | 33 | 0.54 |
+| Speckle L=1 | Early fusion | 1.00 | 0.953 | 261 | 0 | 0 | 0.22 |
+| Optical missing | Full model | 0.82 | 0.982 | 45 | 45 | 11 | 0.61 |
+| Optical missing | Early fusion | 0.55 | 0.975 | 57 | 60 | 0 | 0.27 |
+| Optical wrong tile | Full model | 0.81 | 0.982 | 43 | 45 | 13 | 0.64 |
+| Optical wrong tile | Early fusion | 0.84 | 0.970 | 122 | 66 | 0 | 0.41 |
+| SAR missing | Full model | 0.81 | 0.973 | 85 | 56 | 54 | 0.41 |
+| SAR missing | Early fusion | 0.85 | 0.966 | 148 | 40 | 8 | 0.39 |
+
+The clearest case is strong speckle: early fusion flags almost no building (coverage
+100%) while it accepts 261 destroyed buildings as
+intact — **confidently wrong**. The full model accepts 66 and still finds
+54% of the destroyed buildings in its top-10 % blocks (early fusion
+22%). With a wrong optical tile, accepted missed destroyed buildings drop from
+122 to 43. The comparison uses one seed and a
+non-augmented baseline, so it shows the value of the full pipeline, not of the gate alone.
+
+**Are the reasons right?**
+
+| Condition | flagged | expected reason | agreement | sar missing | optical missing | misalignment | high speckle | optical conflict | model uncertain |
+|---|---|---|---|---|---|---|---|---|---|
+| Clean | 2302 | model uncertain | 0.91 | 0 | 0 | 0 | 2 | 197 | 2103 |
+| SAR shift 8 px | 2337 | misalignment | 0.00 | 0 | 0 | 0 | 2 | 194 | 2141 |
+| Speckle L=1 | 2403 | high speckle | 1.00 | 0 | 0 | 0 | 2403 | 0 | 0 |
+| Optical missing | 2571 | optical missing | 1.00 | 0 | 2571 | 0 | 0 | 0 | 0 |
+| Optical wrong tile | 2646 | optical conflict | 0.69 | 0 | 0 | 0 | 6 | 1825 | 815 |
+| SAR missing | 2753 | sar missing | 1.00 | 2753 | 0 | 0 | 0 | 0 | 0 |
+
+Reasons that are read directly from a signal (SAR missing, optical missing, high speckle) are always correct.
+"Optical conflict" is right 69% of the time for a wrong optical tile, and on clean data
+the reason is "model uncertain" for 91% of flagged buildings. **Misalignment is never
+detected** (0%): on clean validation tiles the correlation peak already lies at the
+search boundary so often that the threshold ends at the maximum offset (1.41 in units of 16 px).
+Real BRIGHT SAR is only roughly aligned with optical even before our shift, and edge maps of optical and SAR
+correlate weakly. Since shifts barely hurt accuracy (§5.2), we report this as a limitation instead of tuning on
+test.
+
+**Block visiting order.**
+
+| Condition | Model | top 5 % | top 10 % | top 20 % |
+|---|---|---|---|---|
+| Clean | Full model | 0.42 | 0.65 | 0.83 |
+| Clean | Early fusion | 0.43 | 0.59 | 0.84 |
+| SAR shift 8 px | Full model | 0.42 | 0.64 | 0.82 |
+| SAR shift 8 px | Early fusion | 0.39 | 0.58 | 0.81 |
+| Speckle L=1 | Full model | 0.34 | 0.54 | 0.75 |
+| Speckle L=1 | Early fusion | 0.11 | 0.22 | 0.35 |
+| Optical missing | Full model | 0.35 | 0.61 | 0.79 |
+| Optical missing | Early fusion | 0.11 | 0.27 | 0.48 |
+| Optical wrong tile | Full model | 0.36 | 0.64 | 0.79 |
+| Optical wrong tile | Early fusion | 0.26 | 0.41 | 0.64 |
+| SAR missing | Full model | 0.25 | 0.41 | 0.67 |
+| SAR missing | Early fusion | 0.28 | 0.39 | 0.49 |
+
+On clean data, the top 10 % of blocks contain 65% of all destroyed buildings. With SAR
+missing the ranking degrades for both models (full 41%), which is again the case where
+an optical-only fallback would help.
+
+**Demo.** `app/demo.py` (Gradio) shows a tile, lets the user corrupt one input and displays the damage map,
+the field-team buildings with reasons, the gate weights and the block order. The three example tiles are
+the test tiles with the most destroyed buildings, so they are not typical. On one of them, under strong speckle the model drops its *destroyed* predictions and sends those buildings to the field team, while
+the gate moves towards optical. A failure case kept in the demo: a dense collapsed block where the model calls
+destroyed buildings *damaged* with high confidence.
+
+## 7. Limitations, conclusion, AI use
+
+**Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
+are not claimed. (2) ~5,000 iterations instead of BRIGHT's 50,000, and Türkiye-only training (777 tiles):
+absolute numbers are not comparable with BRIGHT's. (3) Tiles in the standard split can be spatial neighbours,
+so train–test leakage through shared context is possible; a city-wise split was not run. (4) Corruptions are
+synthetic; real misregistration and real speckle differ. (5) The alignment signal does not work on this data.
+(6) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
+signals. (7) The error analysis uses one seed per model.
+
+**Conclusion.** Corruption augmentation with two encoders gives robustness without losing clean accuracy;
+a reliability gate does not add accuracy, but with weak supervision it becomes a readable statement of which
+sensor the model trusts. Combined with temperature scaling and building-level abstention, the system keeps
+calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
+coordinator why — except for misalignment, which our signal fails to detect. Negative results (no gain from
+the gate, failed AURC criterion, worse than optical-only with SAR missing) are reported as such.
+
+**Success criteria (set before the final run).** S1 clean mIoU no more than 1 point below early fusion:
+met (0.441 vs 0.440). S2 consistent advantage on the corrupted grid: met against
+early fusion in all seeds (0.416–0.425 vs
+0.359–0.379), **not** met against the augmented ungated
+model. S3 destroyed-class AURC clearly better than random: **not met**. S4 lower ECE under corruption: met.
+S5 gate overhead below 10 %: met (4.1%).
+
+**Use of AI.** Claude (Anthropic) was used throughout as a coding and writing assistant: for discussing the
+project idea and plan, writing and testing the code in `src/`, `scripts/` and `app/`, running the Kaggle
+experiments through the command line, and drafting this report. Design decisions, the evaluation protocol
+and the interpretation were reviewed by the author; all numbers come from the logged results.
+
+## References
+
+[1] H. Chen, J. Song, O. Dietrich, C. Broni-Bediako, W. Xuan, J. Wang, X. Shao, Y. Wei, J. Xia, C. Lan,
+K. Schindler, N. Yokoya. BRIGHT: a globally distributed multimodal building damage assessment dataset with
+very-high-resolution for all-weather disaster response. *Earth System Science Data* 17, 6217, 2025.
+arXiv:2501.06019.
+[2] H. Chen, H. Huang, H. Wang, et al. Advancing all-weather building damage mapping to the instance level:
+outcomes and insights from the 2026 BRIGHT Challenge. arXiv:2607.22746, 2026.
+[3] R. Zhu, X. Lan. Multimodal building damage assessment method fusing adaptive attention mechanism and
+state-space modeling. *Sensors* 26(2):638, 2026.
+[4] L. Russo, D. Tapete, S. L. Ullo, P. Gamba. A deep learning framework for rapid building damage detection
+through multimodal data fusion: application to the 2025 Myanmar earthquake. *ISPRS Annals* XI-3-2026, 927, 2026.
+[5] Z. Zhao, Y. Xu, A. Lu, C. Li, J. Tang. Towards robust optical–SAR object detection under missing
+modalities: a dynamic quality-aware fusion framework. arXiv:2512.22447.
+[6] M. Gonzalez-Calabuig, K.-H. Cohrs, V. Nedungadi, et al. SHRUG-FM: reliability-aware foundation models
+for Earth observation. arXiv:2511.10370.
+[7] B. L. C. Borges, B. M. Pacheco, D. Silva. Soft Dice Confidence: a near-optimal confidence estimator for
+selective prediction in semantic segmentation. arXiv:2402.10665.

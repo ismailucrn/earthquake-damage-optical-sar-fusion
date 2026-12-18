@@ -87,3 +87,13 @@ def test_make_figures_from_committed_results(tmp_path):
     pytest.importorskip("matplotlib")
     _run(ROOT / "scripts/make_figures.py", "--results", ROOT / "results", "--split", "val", "--out", tmp_path)
     assert (tmp_path / "robustness_val.png").exists() and (tmp_path / "gate_weights_val.png").exists()
+
+
+def test_build_report_renders_without_placeholders(tmp_path):
+    import pytest
+
+    if not (ROOT / "results/final_gated_s0/grid_test.json").exists():
+        pytest.skip("final results not present")
+    _run(ROOT / "scripts/build_report.py")
+    text = (ROOT / "docs/report/build/report.md").read_text()
+    assert "{{" not in text and "| Model |" in text
