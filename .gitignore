@@ -20,3 +20,6 @@ wandb/
 *.tif
 *.zip
 results/**/*.npz
+
+# demo assets downloaded from Kaggle (checkpoint + licensed tiles)
+demo/
