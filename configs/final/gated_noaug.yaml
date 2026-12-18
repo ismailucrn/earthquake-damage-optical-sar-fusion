@@ -1,0 +1,2 @@
+# Final I11: gate, no augmentation.
+_base_: [../gated_noaug.yaml, ../class_weights.yaml]

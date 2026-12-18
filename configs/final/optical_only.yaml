@@ -1,0 +1,2 @@
+# Final I10: optical only.
+_base_: [../optical_only.yaml, ../class_weights.yaml]

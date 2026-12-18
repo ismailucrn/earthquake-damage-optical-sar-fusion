@@ -1,0 +1,2 @@
+# Final: early fusion + round-2 augmentation.
+_base_: [../baseline_aug_v2.yaml, ../class_weights.yaml]

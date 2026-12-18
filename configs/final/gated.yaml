@@ -1,0 +1,2 @@
+# Final full model: gate + augmentation + gate supervision.
+_base_: [../gated_v2.yaml, ../class_weights.yaml]

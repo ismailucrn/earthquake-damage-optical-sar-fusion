@@ -1,0 +1,2 @@
+# Final I10: SAR only.
+_base_: [../sar_only.yaml, ../class_weights.yaml]

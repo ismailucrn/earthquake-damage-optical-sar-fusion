@@ -1,0 +1,2 @@
+# Final I9: early fusion, class-weighted loss.
+_base_: [../baseline.yaml, ../class_weights.yaml]

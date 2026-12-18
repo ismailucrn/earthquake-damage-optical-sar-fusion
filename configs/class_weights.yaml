@@ -1,0 +1,5 @@
+# Inverse-sqrt pixel-frequency class weights (intact, damaged, destroyed), from the TRAIN split
+# pixel counts in results/baseline_s0/data_report.json (92.7 / 4.1 / 3.1 %), normalised to mean 1.
+# Added in round 3 because augmented two-branch models collapsed the 'damaged' class to IoU 0.
+train:
+  class_weights: [0.269, 1.272, 1.459]

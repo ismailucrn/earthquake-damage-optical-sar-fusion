@@ -1,0 +1,2 @@
+# Final I11: gate + augmentation, no gate supervision.
+_base_: [../gated_v2_nosup.yaml, ../class_weights.yaml]

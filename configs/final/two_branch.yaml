@@ -1,0 +1,2 @@
+# Final I11: two-branch fixed 0.5, no augmentation.
+_base_: [../two_branch.yaml, ../class_weights.yaml]
