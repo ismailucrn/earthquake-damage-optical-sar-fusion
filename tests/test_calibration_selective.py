@@ -54,3 +54,12 @@ def test_summarize_keys():
     p = np.array([[0.8, 0.1, 0.1], [0.2, 0.2, 0.6], [0.4, 0.5, 0.1]])
     s = summarize(p, np.array([0, 2, 0]))
     assert {"AURC", "AURC_destroyed", "risk@80", "random_risk"} <= set(s)
+
+
+def test_destroyed_triage_prefers_clear_cases():
+    from gated_fusion.selective import confidence
+    p = np.array([[0.9, 0.05, 0.05], [0.3, 0.2, 0.5], [0.0, 0.05, 0.95]])
+    c = confidence(p, "destroyed_margin")
+    assert c[1] < c[0] and c[1] < c[2]
+    s = summarize(p, np.array([0, 2, 2]))
+    assert "AURC_destroyed_triage" in s

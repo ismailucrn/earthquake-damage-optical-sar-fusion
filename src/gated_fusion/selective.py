@@ -19,6 +19,8 @@ def confidence(probs: np.ndarray, kind: str = "max") -> np.ndarray:
     if kind == "margin":
         s = np.sort(probs, 1)
         return s[:, -1] - s[:, -2]
+    if kind == "destroyed_margin":  # how sure we are about destroyed vs not; 0.5 = coin flip
+        return np.abs(2 * probs[:, 2] - 1)
     if kind == "neg_entropy":
         p = np.clip(probs, 1e-12, 1)
         return (p * np.log(p)).sum(1)
@@ -85,7 +87,12 @@ def summarize(probs: np.ndarray, y: np.ndarray, coverages=(0.8, 0.9), destroyed:
         "random_risk": random_risk(correct),
         "random_risk_destroyed": random_risk(correct, w_d) if w_d.sum() else float("nan"),
     }
+    # triage rule aimed at the coordinator: abstain where P(destroyed) is closest to 0.5
+    conf_d = confidence(probs, "destroyed_margin")
+    out["AURC_destroyed_triage"] = aurc(conf_d, correct, w_d) if w_d.sum() else float("nan")
     for c in coverages:
+        out[f"risk_destroyed_triage@{int(c * 100)}"] = (
+            risk_at_coverage(conf_d, correct, c, w_d) if w_d.sum() else float("nan"))
         out[f"risk@{int(c * 100)}"] = risk_at_coverage(conf, correct, c)
         out[f"risk_destroyed@{int(c * 100)}"] = risk_at_coverage(conf, correct, c, w_d) if w_d.sum() else float("nan")
     return out
