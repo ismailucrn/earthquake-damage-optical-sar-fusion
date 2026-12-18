@@ -79,3 +79,11 @@ def test_error_analysis_runs(synthetic_data, tmp_path):
     if sum(miss["errors"]["abstained"].values()):
         assert miss["reasons_abstained"]["sar_missing"] == sum(miss["reasons_abstained"].values())
     assert (run / "error_buildings_test.npz").exists()
+
+
+def test_make_figures_from_committed_results(tmp_path):
+    import pytest
+
+    pytest.importorskip("matplotlib")
+    _run(ROOT / "scripts/make_figures.py", "--results", ROOT / "results", "--split", "val", "--out", tmp_path)
+    assert (tmp_path / "robustness_val.png").exists() and (tmp_path / "gate_weights_val.png").exists()
