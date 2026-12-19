@@ -29,6 +29,9 @@ EA_CONDS = [("clean", "Clean"), ("sar_shift_8", "SAR shift 8 px"), ("sar_speckle
 EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gated + aug, no gate sup."),
              ("final_two_branch_aug_s0", "Two-branch fixed 0.5 + aug"), ("final_baseline_aug_s0", "Early fusion + aug"),
              ("final_sar_only_s0", "SAR only"), ("final_baseline_s0", "Early fusion (no aug)")]
+# models with error analysis on all seeds: same-augmentation comparison averaged over seeds
+EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup."),
+                  ("two_branch_aug", "Two-branch fixed 0.5 + aug")]
 
 
 def _load(p: Path):
@@ -101,12 +104,48 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
             "missed_total": sum(v["errors"]["accepted"]["missed_destroyed"] for v in c.values()),
             "cov": {k: v["coverage"] for k, v in c.items()},
             "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
+    ctx["eas"], extra_seeds = seed_context(results, split)
     if "final_baseline_s0" in ea:
         c = ea["final_baseline_s0"]["conditions"]
         ctx["ea_base"] = {"missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
                           "cov": {k: v["coverage"] for k, v in c.items()},
                           "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
-    return ctx, {"runs": runs, "ea": ea}
+    return ctx, {"runs": runs, "ea": ea, "eas": extra_seeds}
+
+
+def seed_context(results: Path, split: str) -> tuple[dict, dict]:
+    """Missed destroyed buildings (accepted as intact) per condition, mean and SD over all seeds with an error analysis."""
+    ctx, per_model = {}, {}
+    for name, _ in EA_SEED_MODELS:
+        es = [e for d in sorted(results.glob(f"final_{name}_s*"))
+              if (e := _load(d / f"error_analysis_{split}.json"))]
+        if not es:
+            continue
+        missed = {c: [e["conditions"][c]["errors"]["accepted"]["missed_destroyed"] for e in es]
+                  for c in es[0]["conditions"] if all(c in e["conditions"] for e in es)}
+        cov = {c: [e["conditions"][c]["coverage"] for e in es] for c in missed}
+        totals = [sum(missed[c][i] for c in missed) for i in range(len(es))]
+        ctx[name] = {"n": len(es), "missed_total": float(np.mean(totals)), "missed_total_sd": float(np.std(totals)),
+                     "totals": " / ".join(str(t) for t in totals),
+                     "missed_d": {c: float(np.mean(v)) for c, v in missed.items()},
+                     "missed_sd": {c: float(np.std(v)) for c, v in missed.items()},
+                     "cov": {c: float(np.mean(v)) for c, v in cov.items()}}
+        per_model[name] = {"missed": missed, "cov": cov}
+    return ctx, per_model
+
+
+def table_errors_seeds(eas: dict) -> list[str]:
+    """Mean ± SD over seeds of destroyed buildings accepted as intact (mean coverage in brackets)."""
+    rows = ["| Model (seeds) | " + " | ".join(lab for _, lab in EA_CONDS) + " | sum |", "|" + "---|" * (len(EA_CONDS) + 2)]
+    for name, mlab in EA_SEED_MODELS:
+        if name not in eas:
+            continue
+        m, cv = eas[name]["missed"], eas[name]["cov"]
+        n = len(next(iter(m.values())))
+        cells = [f"{np.mean(m[c]):.0f} ± {np.std(m[c]):.0f} ({np.mean(cv[c]):.2f})" if c in m else "–" for c, _ in EA_CONDS]
+        tot = [sum(m[c][i] for c in m) for i in range(n)]
+        rows.append(f"| {mlab} ({n}) | " + " | ".join(cells) + f" | {np.mean(tot):.0f} ± {np.std(tot):.0f} |")
+    return rows
 
 
 # --------------------------------------------------------------------------- tables
@@ -187,7 +226,8 @@ def render(text: str, ctx: dict, extra: dict) -> str:
     tables = {
         "main": lambda: mt.table_main(extra["runs"]), "grid": lambda: mt.table_grid(extra["runs"]),
         "gate": lambda: mt.table_gate(extra["runs"]), "selective": lambda: mt.table_selective(extra["runs"]),
-        "errors": lambda: table_errors(extra["ea"]), "reasons": lambda: table_reasons(extra["ea"]),
+        "errors": lambda: table_errors(extra["ea"]),
+        "errors_seeds": lambda: table_errors_seeds(extra["eas"]), "reasons": lambda: table_reasons(extra["ea"]),
         "categories": lambda: table_categories(extra["ea"]), "blocks": lambda: table_blocks(extra["ea"]),
         "benchmark": lambda: table_benchmark(ctx["bench"], extra["runs"]),
     }
