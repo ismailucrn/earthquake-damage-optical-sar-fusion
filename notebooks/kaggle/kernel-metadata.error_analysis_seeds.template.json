@@ -1,0 +1,16 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-error-analysis-seeds",
+  "title": "BRIGHT Turkey error analysis seeds",
+  "code_file": "error_analysis_seeds.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+    "KAGGLE_USERNAME/bright-turkey-final-runs"
+  ],
+  "competition_sources": []
+}
