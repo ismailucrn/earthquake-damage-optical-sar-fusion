@@ -277,7 +277,7 @@ second encoder; the gate itself is 4.1% of the time. At 64 ms per
 
 ## 6. Error analysis (I14)
 
-Test split, seed 0, 14229 buildings; the full model and five comparison models, all analysed the same way. Threshold and
+Test split, 14229 buildings; seed 0 for all six models, and seeds 0–2 for the three same-augmentation models. Threshold and
 temperature from clean val; coverage on clean test is 84%.
 
 **Error types on clean data (full model).**
@@ -292,7 +292,7 @@ most false alarms and most severity confusions — the hard, ambiguous cases —
 1302 buildings that were in fact classified correctly; that is the price of abstention.
 The dominant remaining failure is *missed damage*: damaged or destroyed buildings accepted as intact.
 
-**Across conditions.** Destroyed buildings accepted as *intact* without a flag (coverage in brackets);
+**Across conditions (seed 0, all six models).** Destroyed buildings accepted as *intact* without a flag (coverage in brackets);
 lower is better at similar coverage.
 
 | Model | Clean | SAR shift 8 px | Speckle L=1 | Optical missing | Optical wrong tile | SAR missing |
@@ -304,19 +304,30 @@ lower is better at similar coverage.
 | SAR only | 50 (0.82) | 47 (0.83) | 261 (1.00) | 50 (0.82) | 50 (0.82) | 138 (0.64) |
 | Early fusion (no aug) | 52 (0.84) | 55 (0.84) | 261 (1.00) | 57 (0.55) | 122 (0.84) | 148 (0.85) |
 
-Compared with models trained under the **same augmentation** (one seed each; coverages differ by a few
-points, and a model that flags more buildings naturally misses fewer, so differences of 5–20 buildings are not
-conclusive), the full model has **no overall advantage**: summed over the six conditions it accepts
-332 destroyed buildings as intact, the ungated two-branch model 323.
-The supervised gate helps where it was meant to — **optical missing**: 45 vs
-71 — and **hurts when SAR is degraded**, because it moves weight to
-optical, which cannot show damage: strong speckle 66 vs
-45, SAR missing 85 vs
-65. The gate-supervision targets encode "trust the other sensor
-when one is degraded", which is right for optical (context) but wrong for SAR (the only evidence); a target
-that keeps SAR weight up under speckle is the obvious next step. Two-branch models miss fewer destroyed
-buildings than augmented early fusion in every condition (e.g. speckle 45
-vs 96), so separate encoders are a robust choice.
+**Same-augmentation comparison, three seeds.** The full model, the unsupervised gate and the ungated
+two-branch model were analysed on all three seeds (mean ± SD over seeds; mean coverage in brackets):
+
+| Model (seeds) | Clean | SAR shift 8 px | Speckle L=1 | Optical missing | Optical wrong tile | SAR missing | sum |
+|---|---|---|---|---|---|---|---|
+| **Full model** (3) | 47 ± 2 (0.84) | 49 ± 1 (0.84) | 58 ± 12 (0.79) | 53 ± 6 (0.82) | 49 ± 5 (0.81) | 81 ± 12 (0.79) | 337 ± 29 |
+| Gated + aug, no gate sup. (3) | 48 ± 5 (0.85) | 51 ± 3 (0.85) | 56 ± 8 (0.80) | 49 ± 11 (0.81) | 46 ± 7 (0.82) | 83 ± 5 (0.81) | 333 ± 11 |
+| Two-branch fixed 0.5 + aug (3) | 46 ± 2 (0.84) | 50 ± 4 (0.84) | 60 ± 11 (0.83) | 49 ± 16 (0.77) | 57 ± 11 (0.80) | 89 ± 17 (0.81) | 352 ± 22 |
+
+Summed over the six conditions the full model accepts 337 ± 29
+destroyed buildings as intact (seeds 332 / 305 / 375), the ungated two-branch model
+352 ± 22 (323 / 356 / 376) and the
+unsupervised gate 333 ± 11 (348 / 325 / 326).
+The seed-to-seed spread is larger than the gaps, so **the gate gives no reliable building-level advantage**.
+Per-condition differences are not stable either: with seed 0 alone the supervised gate looked better with
+optical missing (45 vs 71) and worse under strong
+speckle (66 vs 45), but over three seeds the means are
+53 vs 49 and
+58 vs 60. We therefore do not claim either
+effect; the single-seed reading did not hold up.
+Coverage also differs between models (a model that flags more buildings naturally misses fewer), which adds noise.
+Against augmented early fusion (seed 0 only) the two-branch models miss fewer destroyed buildings in most
+conditions (e.g. speckle 45 vs 96); with one
+seed this is a hint, not a result.
 The non-augmented models show the failure the project is about: under strong speckle early fusion and SAR only
 flag almost nothing (coverage 100% and 100%) and accept
 261 and 261 destroyed buildings as intact —
@@ -368,6 +379,8 @@ those buildings to the field team while the gate moves to optical. A failure cas
 block where many destroyed buildings are called *damaged* with high confidence. The backup recording
 follows the same order (typical, strong example, failure).
 
+![Demo tiles (test split, full model, crops of 512 px). Rows 1–2: typical tile, clean and strong speckle. Rows 3–4: strong example, clean and strong speckle. Row 5: failure case. Blue = sent to a field team. Counts under each prediction are for the whole tile. Imagery: BRIGHT (optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0).](figures/examples.jpg){width=70%}
+
 ## 7. Limitations, conclusion, AI use
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
@@ -378,14 +391,14 @@ synthetic; real misregistration and real speckle differ. (5) The alignment signa
 (6) Footprints are taken from the reference labels, i.e. perfect; real OSM or cadastre footprints are
 incomplete and offset, and destroyed buildings may be missing from them, which would hide exactly the cases
 that matter. (7) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
-signals. (8) The error analysis uses one seed per model. (9) Reproducibility: data is downloaded at a pinned
+signals. (8) The building-level error analysis has three seeds only for the three same-augmentation models; the other models have one. (9) Reproducibility: data is downloaded at a pinned
 Hugging Face revision; GPU training is not bit-exact across hardware, so re-runs differ within the seed
 spread reported here. Configs, seeds and the git commit of every run are stored with its results.
 
 **Conclusion.** Corruption augmentation with two encoders gives robustness without losing clean accuracy;
 a reliability gate does not add accuracy, but with weak supervision it becomes a readable statement of which
-sensor the model trusts; at building level it helps when optical fails and hurts when SAR fails, which points
-to better supervision targets. Combined with temperature scaling and building-level abstention, the system keeps
+sensor the model trusts; at building level it shows no reliable gain over three seeds, so better supervision
+targets (e.g. keeping SAR weight up under speckle) are the next step. Combined with temperature scaling and building-level abstention, the system keeps
 calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
 coordinator why — except for misalignment, which our signal fails to detect. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing) are reported as such.
