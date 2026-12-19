@@ -76,9 +76,11 @@ def main() -> None:
         n_d = int((res["gt"] == 2).sum())
         caught = int(((res["gt"] == 2) & res["abstain"]).sum())
         missed = int(((res["gt"] == 2) & ~res["abstain"] & (res["pred"] == 0)).sum())
+        found = int(((res["gt"] == 2) & ~res["abstain"] & (res["pred"] == 2)).sum())
+        as_damaged = n_d - caught - missed - found
         w = f"w_opt {res['w_opt']:.2f}" if res["w_opt"] is not None else ""
         cond = COND_LABEL.get(kind, kind).format(sev=sev)
-        panels = [(opt, "pre-event optical"), (sar, f"post-event SAR ({cond})"), (gt, "ground truth"),
+        panels = [(opt, "pre-event optical"), (sar, f"post-event SAR, {cond}"), (gt, "ground truth"),
                   (pred, f"prediction · {w}")]
         for j, (img, title) in enumerate(panels):
             ax = axes[i, j]
@@ -86,8 +88,11 @@ def main() -> None:
             ax.set_xticks([]), ax.set_yticks([])
             ax.set_title(title, fontsize=8)
         axes[i, 0].set_ylabel(f"{tid.split('_')[-1]}\n{cond}", fontsize=8)
-        axes[i, 3].set_xlabel(f"destroyed: {n_d} · sent to field team: {caught} · missed silently: {missed}",
-                              fontsize=7)
+        # counts cover the whole tile, not only the crop; "missed silently" = accepted as intact
+        caption = (f"whole tile: {n_d} destroyed · {found} found · {caught} sent to team\n"
+                   f"{as_damaged} accepted as damaged · {missed} missed silently")
+        axes[i, 3].set_xlabel(caption, fontsize=6.5)
+        print(tid, cond, w, "|", caption.replace("\n", " · "))
     handles = [Patch(color=CLASS_COLORS[k] / 255, label=CLASS_LABELS[k]) for k in range(3)]
     handles.append(Patch(color=ABSTAIN_COLOR / 255, label="sent to a field team"))
     fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False, fontsize=8)
