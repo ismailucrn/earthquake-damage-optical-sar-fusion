@@ -1,0 +1,4 @@
+# Ungated two-branch + augmentation, 15,000 iterations (pair for gated_long).
+_base_: two_branch_aug.yaml
+train:
+  iters: 15000

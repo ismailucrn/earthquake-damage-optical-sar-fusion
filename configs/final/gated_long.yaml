@@ -1,0 +1,4 @@
+# Full model trained 3x longer (15,000 iterations) to see how much the 5,000-iteration budget limits it.
+_base_: gated.yaml
+train:
+  iters: 15000

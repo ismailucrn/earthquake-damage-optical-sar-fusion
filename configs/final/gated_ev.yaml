@@ -1,0 +1,6 @@
+# Full model with the "evidence" gate-target policy: gate supervision only for missing inputs and
+# optical corruptions; SAR speckle and shift give no target (corruptions.gate_target).
+_base_: gated.yaml
+train:
+  corruptions:
+    gate_target_policy: evidence

@@ -246,6 +246,8 @@ def load_for_eval(run_dir: str | Path, ckpt: str = "best.pt", device: str = "aut
 
     run_dir = Path(run_dir)
     meta = json.loads((run_dir / "run_meta.json").read_text())
+    if "combo" in meta:
+        return _load_combo(run_dir, meta["combo"], device, cache_dir)
     cfg = meta["config"]
     if cache_dir:
         cfg = deep_update(cfg, {"data": {"cache_dir": cache_dir, "sar_stats": None}})
@@ -255,5 +257,25 @@ def load_for_eval(run_dir: str | Path, ckpt: str = "best.pt", device: str = "aut
     model = build_model(mcfg, num_classes(cfg["task"]), sar_stats=load_sar_stats(sar_stats_path(cfg))).to(dev)
     st = torch.load(run_dir / ckpt, map_location=dev, weights_only=False)
     model.load_state_dict(st["model"])
+    model.eval()
+    return model, cfg, dev
+
+
+def _load_combo(run_dir: Path, combo: dict, device: str, cache_dir: str | None):
+    """A test-time combination of trained runs (see ``models/combine.py`` and ``scripts/make_combo.py``).
+
+    Member paths are relative to the combination's parent directory, so a results folder can be moved.
+    """
+    from .models.combine import FallbackRouter, FlipTTA, ProbEnsemble
+
+    root = run_dir.parent
+    members = [load_for_eval(root / m, combo.get("ckpt", "best.pt"), device, cache_dir) for m in combo["members"]]
+    cfg, dev = members[0][1], members[0][2]
+    model = members[0][0] if len(members) == 1 else ProbEnsemble([m for m, _, _ in members])
+    if combo.get("tta"):
+        model = FlipTTA(model)
+    if combo.get("fallback"):
+        fb, _, _ = load_for_eval(root / combo["fallback"], combo.get("ckpt", "best.pt"), device, cache_dir)
+        model = FallbackRouter(model, fb, watch=combo.get("watch", "sar"))
     model.eval()
     return model, cfg, dev

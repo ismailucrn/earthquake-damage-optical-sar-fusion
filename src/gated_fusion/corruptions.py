@@ -189,13 +189,29 @@ def optical_reliability(kind: str, severity: float) -> float | None:
     return None
 
 
-def gate_target(kinds: list[tuple[str, float]], floor: float = 0.05) -> tuple[float, float] | None:
+GATE_TARGET_POLICIES = ("reliability", "evidence")
+# SAR is the only post-event evidence of damage: a noisy or shifted SAR image is still more
+# informative about damage than the pre-event optical image, so under the "evidence" policy these
+# corruptions give the gate no target (it learns what to do from the segmentation loss alone).
+SAR_EVIDENCE_FREE = ("sar_speckle", "sar_shift")
+
+
+def gate_target(kinds: list[tuple[str, float]], floor: float = 0.05,
+                policy: str = "reliability") -> tuple[float, float] | None:
     """Target (w_opt, w_sar) from the corruptions applied to one sample.
 
     Each modality starts at reliability 1, corruptions lower it; weights are the
     normalised reliabilities, clipped to [floor, 1 - floor]. Clean samples get no
     target (None), so the gate stays free where nothing is known.
+
+    ``policy="evidence"`` supervises only where the right answer does not depend on how much damage
+    evidence a degraded SAR image still carries: missing inputs and optical corruptions. SAR speckle
+    and shift are left unsupervised (None if nothing else was applied).
     """
+    if policy not in GATE_TARGET_POLICIES:
+        raise ValueError(f"unknown gate target policy {policy!r}")
+    if policy == "evidence":
+        kinds = [(k, s) for k, s in kinds if k not in SAR_EVIDENCE_FREE]
     if not kinds:
         return None
     r_opt = r_sar = 1.0
@@ -232,6 +248,9 @@ class CorruptionAugment:
         self.cfg = dict(cfg or {})
         self.mode = self.cfg.pop("mode", "independent")
         self.p_any = float(self.cfg.pop("p_any", 0.5))
+        self.target_policy = str(self.cfg.pop("gate_target_policy", "reliability"))
+        if self.target_policy not in GATE_TARGET_POLICIES:
+            raise ValueError(f"unknown gate_target_policy {self.target_policy!r}")
         self.scale = scale
         self.g = torch.Generator().manual_seed(seed)
 
@@ -303,7 +322,7 @@ class CorruptionAugment:
                     one = sar_missing(one)
                     applied.append(("sar_missing", 1))
             opt[i : i + 1], sar[i : i + 1] = one["optical"], one["sar"]
-            t = gate_target(applied)
+            t = gate_target(applied, policy=self.target_policy)
             if t is not None:
                 target[i] = torch.tensor(t)
                 mask[i] = 1.0
