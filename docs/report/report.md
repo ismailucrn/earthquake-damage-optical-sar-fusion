@@ -17,6 +17,8 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > to SAR when optical is missing ({{gated.w.optical_missing:.2f}}). The same explicit quality signals that drive
 > the gate give a **reason** for every building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
 > {{gated.missed_destroyed_caught_20:.0%}} of the destroyed buildings the model got wrong (random: 20 %).
+> Afterwards, a 3-seed ensemble raised both scores by about two points ({{gated_ens.clean:.3f}} / {{gated_ens.corr:.3f}}),
+> equally with or without the gate; a SAR-preserving gate target and an optical fallback did not help (§5.6).
 
 ## 1. Problem and user
 
@@ -234,6 +236,50 @@ The full model costs about twice the parameters and more time and memory than ea
 second encoder; the gate itself is {{bench.gated.gate_share:.1%}} of the time. At {{bench.gated.ms_per_tile:.0f}} ms per
 1024 × 1024 tile on a T4, the 224 test tiles take well under a minute, far inside the 24–72 h window.
 
+### 5.6 Extra methods (added after the main study)
+
+After the main results we tried five additions that need no new model design: test-time flip averaging (TTA),
+a 3-seed ensemble (mean of the three seeds' probabilities), an **optical fallback** that hands a tile to the
+optical-only model when the SAR missing flag fires, a gate target that does **not** push weight to optical under
+SAR speckle or shift ("evidence" target: only missing inputs and optical corruptions are supervised, 3 seeds),
+and 15,000 instead of 5,000 training iterations (1 seed). Temperature and threshold are fitted on clean val as before.
+
+{{table:extra}}
+
+The last column is the number of destroyed buildings accepted as intact without a flag, summed over the six
+error-analysis conditions (mean over seeds where there are three).
+
+- **Ensembles help the most, but not because of the gate.** The 3-seed ensemble raises clean / corrupted mIoU
+  to {{gated_ens.clean:.3f}} / {{gated_ens.corr:.3f}} (gated) and {{two_branch_aug_ens.clean:.3f}} / {{two_branch_aug_ens.corr:.3f}}
+  (ungated), and lowers missed destroyed buildings ({{eas.gated_ens.missed_total:.0f}} and {{eas.two_branch_aug_ens.missed_total:.0f}}
+  vs {{eas.gated.missed_total:.0f}} and {{eas.two_branch_aug.missed_total:.0f}} for single models). Gated and ungated ensembles are
+  equal, so the gain comes from averaging. It costs three forward passes, and since it uses all seeds there is
+  no seed spread to report.
+- **Flip TTA** gives a similar but smaller gain for one model (seed 0: {{s0.gated.clean:.3f}} → {{gated_tta.clean:.3f}} clean,
+  {{s0.gated.corr:.3f}} → {{gated_tta.corr:.3f}} corrupted), also at three forward passes.
+- **The optical fallback fixes the pixel score but not the coordinator's problem.** With SAR missing, mIoU rises to
+  {{gated_fb.cond.sar_missing:.3f}}, equal to optical only, but destroyed buildings accepted as intact rise too
+  (SAR missing: {{eas.gated_fb.missed_d.sar_missing:.0f}} vs {{ea.missed_d.sar_missing}} for the same seed; ensemble
+  {{eas.gated_ens_fb.missed_d.sar_missing:.0f}} vs {{eas.gated_ens.missed_d.sar_missing:.0f}}). The optical-only model is
+  confidently wrong about damage it cannot see, so it sends fewer buildings to a field team (coverage
+  {{eas.gated_fb.cov.sar_missing:.2f}} vs {{ea.cov.sar_missing:.2f}}). We do not
+  recommend it as a safety improvement.
+- **The evidence gate target does what it was designed to do** — under speckle L = 1 the optical weight is
+  {{gated_ev.w.sar_speckle_L1:.2f}} instead of {{gated.w.sar_speckle_L1:.2f}}, and speckle mIoU rises from
+  {{gated.cond.sar_speckle_L1:.3f}} to {{gated_ev.cond.sar_speckle_L1:.3f}} (seed ranges overlap) — but the overall
+  score does not change ({{gated_ev.clean:.3f}} / {{gated_ev.corr:.3f}}), SAR-missing mIoU drops slightly
+  ({{gated_ev.cond.sar_missing:.3f}}) and missed destroyed buildings do not fall ({{eas.gated_ev.missed_total:.0f}}). A negative result.
+- **Longer training** improves one seed by about one to two points (gated {{s0.gated.clean:.3f}} → {{s0.gated_long.clean:.3f}},
+  ungated {{s0.two_branch_aug.clean:.3f}} → {{s0.two_branch_aug_long.clean:.3f}} clean); the best validation checkpoint
+  came at iteration {{s0.gated_long.best_iter}} of 15,000. With one seed this is a hint that the 5,000-iteration budget
+  costs some accuracy, not a measured gain.
+
+**Which one would we deploy?** Chosen on validation, as for every other decision: the best mean over the
+corruptions is the ungated ensemble ({{val.two_branch_aug_ens.corr:.3f}}), with the long-trained ungated model
+({{val.two_branch_aug_long.corr:.3f}}) next; the gated ensemble is {{val.gated_ens.corr:.3f}}. So validation again does not
+favour the gate for accuracy; the gate stays in the system for its readable weights and abstention reasons.
+The main tables above keep the single models, because those are the comparisons the study was designed for.
+
 ## 6. Error analysis (I14)
 
 Test split, {{ea.n}} buildings; seed 0 for all six models, and seeds 0–2 for the three same-augmentation models. Threshold and
@@ -331,8 +377,10 @@ a reliability gate does not add accuracy, but with weak supervision it becomes a
 sensor the model trusts; at building level it shows no reliable gain over three seeds, so better supervision
 targets (e.g. keeping SAR weight up under speckle) are the next step. Combined with temperature scaling and building-level abstention, the system keeps
 calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
-coordinator why — except for misalignment, which our signal fails to detect. Negative results (no gain from
-the gate, failed AURC criterion, worse than optical-only with SAR missing) are reported as such.
+coordinator why — except for misalignment, which our signal fails to detect. Averaging three seeds is the cheapest accuracy gain we found
+(about two points, at three times the compute). Negative results (no gain from
+the gate, failed AURC criterion, worse than optical-only with SAR missing, no gain from the evidence gate
+target or the optical fallback) are reported as such.
 
 **Success criteria (set before the final run).** S1 clean mIoU no more than 1 point below early fusion:
 met ({{gated.clean:.3f}} vs {{baseline.clean:.3f}}). S2 consistent advantage on the corrupted grid: met against

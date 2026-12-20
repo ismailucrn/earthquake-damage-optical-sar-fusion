@@ -71,6 +71,21 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
                         "missed_destroyed_caught@20", "missed_destroyed_caught@30"):
                 d[key.replace("@", "_")] = c["clean"].get(key)
         ctx[name] = d
+    # validation means (model choice among the extra methods is made on val, not test)
+    ctx["val"] = {}
+    for name, r in {**mt.collect(results, "val", None, prefix="final_", order=mt.FINAL_ORDER),
+                    **mt.collect(results, "val", None, prefix="final_", order=[n for n, _ in EXTRA_MODELS])}.items():
+        g = r["grid"]
+        ctx["val"][name] = {"clean": g["clean"]["pixel"]["mIoU"],
+                            "corr": float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]))}
+    ctx["s0"] = {}  # seed-0 numbers of single models, the fair reference for 1-seed extras (TTA, long training)
+    for name in ("gated", "two_branch_aug", "gated_long", "two_branch_aug_long"):
+        g = _load(results / f"final_{name}_s0" / f"grid_{split}.json")
+        t = _load(results / f"final_{name}_s0" / "train_summary.json") or {}
+        if g:
+            ctx["s0"][name] = {"clean": g["clean"]["pixel"]["mIoU"], "best_iter": t.get("best_iter"),
+                               "corr": float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]))}
+    ctx["val_best_corr"] = max(ctx["val"], key=lambda n: ctx["val"][n]["corr"]) if ctx["val"] else ""
     # per-seed corrupted means of the key models (for the S2 criterion)
     for name in ("baseline", "gated", "two_branch_aug", "gated_nosup"):
         vals = []
@@ -161,7 +176,8 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
         aurc = f"{cl['AURC_destroyed']:.3f}" if cl.get("AURC_destroyed") is not None else "–"
         cau = f"{cl['missed_destroyed_caught@20']:.2f}" if cl.get("missed_destroyed_caught@20") is not None else "–"
         md = f"{eas[name]['missed_total']:.0f}" if name in eas else "–"
-        rows.append(f"| {lab} | {r['n_seeds']} | {g['clean']['pixel']['mIoU']:.3f} | {corr:.3f} | "
+        seeds = "3 combined" if "_ens" in name else str(r["n_seeds"])
+        rows.append(f"| {lab} | {seeds} | {g['clean']['pixel']['mIoU']:.3f} | {corr:.3f} | "
                     f"{g.get('sar_missing', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | "
                     f"{g.get('sar_speckle_L1', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | {ece_c} | {aurc} | {cau} | {md} |")
     return rows
