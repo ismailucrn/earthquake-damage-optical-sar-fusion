@@ -31,7 +31,13 @@ EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gat
              ("final_sar_only_s0", "SAR only"), ("final_baseline_s0", "Early fusion (no aug)")]
 # models with error analysis on all seeds: same-augmentation comparison averaged over seeds
 EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup."),
-                  ("two_branch_aug", "Two-branch fixed 0.5 + aug")]
+                  ("two_branch_aug", "Two-branch fixed 0.5 + aug"), ("gated_ev", "Full, evidence gate target")]
+# extra methods (section 5.5): test-time combinations of trained runs, the evidence gate target, longer training
+EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed ensemble"),
+                ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble"),
+                ("gated_fb", "Full + optical fallback"), ("gated_ens_fb", "Full, 3-seed ensemble + optical fallback"),
+                ("gated_ev", "Full, evidence gate target"), ("gated_long", "Full, 15k iterations"),
+                ("two_branch_aug_long", "Two-branch + aug, 15k iterations")]
 
 
 def _load(p: Path):
@@ -42,8 +48,9 @@ def _load(p: Path):
 def build_context(results: Path, split: str) -> tuple[dict, dict]:
     mt.LABEL = mt.FINAL_LABEL
     runs = mt.collect(results, split, None, prefix="final_", order=mt.FINAL_ORDER)
+    extra_runs = mt.collect(results, split, None, prefix="final_", order=[n for n, _ in EXTRA_MODELS])
     ctx: dict = {"split": split}
-    for name, r in runs.items():
+    for name, r in {**runs, **extra_runs}.items():
         g = r["grid"]
         corr = [v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]
         d = {"clean": g["clean"]["pixel"]["mIoU"], "corr": float(np.mean(corr)), "seeds": r["n_seeds"],
@@ -110,14 +117,15 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
         ctx["ea_base"] = {"missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
                           "cov": {k: v["coverage"] for k, v in c.items()},
                           "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
-    return ctx, {"runs": runs, "ea": ea, "eas": extra_seeds}
+    return ctx, {"runs": runs, "ea": ea, "eas": extra_seeds, "extra": extra_runs}
 
 
 def seed_context(results: Path, split: str) -> tuple[dict, dict]:
     """Missed destroyed buildings (accepted as intact) per condition, mean and SD over all seeds with an error analysis."""
     ctx, per_model = {}, {}
-    for name, _ in EA_SEED_MODELS:
-        es = [e for d in sorted(results.glob(f"final_{name}_s*"))
+    names = dict.fromkeys([n for n, _ in EA_SEED_MODELS] + [n for n, _ in EXTRA_MODELS])
+    for name in names:
+        es = [e for d in sorted(results.glob(f"final_{name}_s[0-9]*"))
               if (e := _load(d / f"error_analysis_{split}.json"))]
         if not es:
             continue
@@ -132,6 +140,31 @@ def seed_context(results: Path, split: str) -> tuple[dict, dict]:
                      "cov": {c: float(np.mean(v)) for c, v in cov.items()}}
         per_model[name] = {"missed": missed, "cov": cov}
     return ctx, per_model
+
+
+def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
+    """Extra methods next to their reference rows: pixel mIoU, calibration, abstention, missed destroyed."""
+    head = ("| Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | "
+            "AURC destroyed | caught @20 % | missed destroyed (sum) |")
+    rows = [head, "|" + "---|" * 10]
+    ref = [("optical_only", "Optical only (reference)"), ("two_branch_aug", "Two-branch + aug (reference)"),
+           ("gated", "**Full model (reference)**")]
+    for name, lab in ref + EXTRA_MODELS:
+        r = runs.get(name) or extra.get(name)
+        if not r:
+            continue
+        g = r["grid"]
+        corr = float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]))
+        sel = r["selective"]["conditions"] if r["selective"] else {}
+        ece_c = (f"{np.mean([v['ECE_cal'] for k, v in sel.items() if k != 'clean']):.3f}" if sel else "–")
+        cl = sel.get("clean", {})
+        aurc = f"{cl['AURC_destroyed']:.3f}" if cl.get("AURC_destroyed") is not None else "–"
+        cau = f"{cl['missed_destroyed_caught@20']:.2f}" if cl.get("missed_destroyed_caught@20") is not None else "–"
+        md = f"{eas[name]['missed_total']:.0f}" if name in eas else "–"
+        rows.append(f"| {lab} | {r['n_seeds']} | {g['clean']['pixel']['mIoU']:.3f} | {corr:.3f} | "
+                    f"{g.get('sar_missing', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | "
+                    f"{g.get('sar_speckle_L1', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | {ece_c} | {aurc} | {cau} | {md} |")
+    return rows
 
 
 def table_errors_seeds(eas: dict) -> list[str]:
@@ -227,7 +260,8 @@ def render(text: str, ctx: dict, extra: dict) -> str:
         "main": lambda: mt.table_main(extra["runs"]), "grid": lambda: mt.table_grid(extra["runs"]),
         "gate": lambda: mt.table_gate(extra["runs"]), "selective": lambda: mt.table_selective(extra["runs"]),
         "errors": lambda: table_errors(extra["ea"]),
-        "errors_seeds": lambda: table_errors_seeds(extra["eas"]), "reasons": lambda: table_reasons(extra["ea"]),
+        "errors_seeds": lambda: table_errors_seeds(extra["eas"]),
+        "extra": lambda: table_extra(extra["runs"], extra["extra"], ctx["eas"]), "reasons": lambda: table_reasons(extra["ea"]),
         "categories": lambda: table_categories(extra["ea"]), "blocks": lambda: table_blocks(extra["ea"]),
         "benchmark": lambda: table_benchmark(ctx["bench"], extra["runs"]),
     }
