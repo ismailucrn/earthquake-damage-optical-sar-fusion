@@ -190,8 +190,7 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
     return rows
 
 
-DOUBT_MODELS = [("gated", "**Full model**"), ("gated_long", "Full, 15k iterations"), ("two_branch_aug", "Two-branch + aug"),
-                ("gated_nosup", "Gated + aug, no gate sup."), ("baseline", "Early fusion (no aug)"), ("sar_only", "SAR only")]
+DOUBT_MODELS = [("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations")]
 DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
 
 
