@@ -34,8 +34,9 @@ def test_fixed_fusion_has_no_gate():
 
 def test_gate_supervision_loss_pulls_towards_target():
     from gated_fusion.losses import gate_supervision_loss
+    torch.manual_seed(0)  # lr 1.0 overshot for ~1 in 15 random inits; seeded and lr 0.3 passed 30/30 inits
     m = build_model({"name": "two_branch", "fusion": "gate", "encoder_weights": None}, 3, sar_stats=STATS)
-    opt = torch.optim.SGD(m.gate.parameters(), lr=1.0)
+    opt = torch.optim.SGD(m.gate.parameters(), lr=0.3)
     batch = _batch(size=64)
     target = torch.tensor([[0.95, 0.05], [0.95, 0.05]])
     for _ in range(20):
