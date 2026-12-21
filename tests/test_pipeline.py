@@ -94,6 +94,6 @@ def test_build_report_renders_without_placeholders(tmp_path):
 
     if not (ROOT / "results/final_gated_s0/grid_test.json").exists():
         pytest.skip("final results not present")
-    _run(ROOT / "scripts/build_report.py")
-    text = (ROOT / "docs/report/build/report.md").read_text()
+    _run(ROOT / "scripts/build_report.py", "--build-dir", tmp_path)
+    text = (tmp_path / "report.md").read_text()
     assert "{{" not in text and "| Model |" in text

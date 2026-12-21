@@ -18,7 +18,8 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > the gate give a **reason** for every building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
 > 78% of the destroyed buildings the model got wrong (random: 20 %).
 > Afterwards, a 3-seed ensemble raised both scores by about two points (0.465 / 0.443),
-> equally with or without the gate; a SAR-preserving gate target and an optical fallback did not help (§5.6).
+> equally with or without the gate, and training 3× longer gave a similar gain at no extra inference cost
+> (0.458 / 0.441); a SAR-preserving gate target and an optical fallback did not help (§5.6).
 
 ## 1. Problem and user
 
@@ -283,7 +284,7 @@ After the main results we tried five additions that need no new model design: te
 a 3-seed ensemble (mean of the three seeds' probabilities), an **optical fallback** that hands a tile to the
 optical-only model when the SAR missing flag fires, a gate target that does **not** push weight to optical under
 SAR speckle or shift ("evidence" target: only missing inputs and optical corruptions are supervised, 3 seeds),
-and 15,000 instead of 5,000 training iterations (1 seed). Temperature and threshold are fitted on clean val as before.
+and 15,000 instead of 5,000 training iterations (3 seeds). Temperature and threshold are fitted on clean val as before.
 
 | Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | AURC destroyed | caught @20 % | missed destroyed (sum) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -296,8 +297,8 @@ and 15,000 instead of 5,000 training iterations (1 seed). Temperature and thresh
 | Full + optical fallback | 1 | 0.433 | 0.418 | 0.395 | 0.402 | 0.017 | 0.755 | 0.77 | 338 |
 | Full, 3-seed ensemble + optical fallback | 3 combined | 0.465 | 0.444 | 0.395 | 0.417 | 0.015 | 0.796 | 0.79 | 313 |
 | Full, evidence gate target | 3 | 0.439 | 0.421 | 0.358 | 0.410 | 0.018 | 0.816 | 0.76 | 347 |
-| Full, 15k iterations | 1 | 0.452 | 0.434 | 0.370 | 0.393 | 0.012 | 0.854 | 0.79 | – |
-| Two-branch + aug, 15k iterations | 1 | 0.452 | 0.433 | 0.374 | 0.387 | 0.009 | 0.843 | 0.77 | – |
+| Full, 15k iterations | 3 | 0.458 | 0.441 | 0.380 | 0.421 | 0.015 | 0.767 | 0.80 | – |
+| Two-branch + aug, 15k iterations | 3 | 0.456 | 0.438 | 0.380 | 0.403 | 0.014 | 0.797 | 0.78 | – |
 
 The last column is the number of destroyed buildings accepted as intact without a flag, summed over the six
 error-analysis conditions (mean over seeds where there are three).
@@ -322,15 +323,21 @@ error-analysis conditions (mean over seeds where there are three).
   0.394 to 0.410 (seed ranges overlap) — but the overall
   score does not change (0.439 / 0.421), SAR-missing mIoU drops slightly
   (0.358) and missed destroyed buildings do not fall (347). A negative result.
-- **Longer training** improves one seed by about one to two points (gated 0.433 → 0.452,
-  ungated 0.441 → 0.452 clean); the best validation checkpoint
-  came at iteration 6500 of 15,000. With one seed this is a hint that the 5,000-iteration budget
-  costs some accuracy, not a measured gain.
+- **Longer training is a real gain** (3 seeds each): 15,000 iterations raise the full model to
+  0.458 ± 0.005 clean and 0.441 ± 0.004 corrupted
+  (5,000 iterations: 0.441 / 0.422) and the ungated model to 0.456 /
+  0.438; even the worst long seed (0.434 corrupted) beats the short-run mean.
+  The best validation checkpoints came at iterations 6,500 / 9,000 / 10,500 (full) and 7,000 / 8,500 / 10,000
+  (ungated), so the 5,000-iteration budget of the main study was too short. Gated and ungated models stay within one
+  standard deviation of each other, so the conclusion about the gate does not change. A single long-trained model
+  comes close to the 5,000-iteration ensemble at a third of its inference cost. The building-level error analysis
+  (§6) was not repeated for these models.
 
-**Which one would we deploy?** Chosen on validation, as for every other decision: the best mean over the
-corruptions is the ungated ensemble (0.462), with the long-trained ungated model
-(0.461) next; the gated ensemble is 0.453. So validation again does not
-favour the gate for accuracy; the gate stays in the system for its readable weights and abstention reasons.
+**Which one would we deploy?** Chosen on validation, as for every other decision. Mean over the corruptions on
+val: ungated ensemble 0.462, long-trained full model 0.460, long-trained
+ungated model 0.456, gated ensemble 0.453. The differences are within seed
+noise, so the cheapest choice is a single long-trained model; for this, validation favours the gated one only
+slightly, and the gate stays in the system mainly for its readable weights and abstention reasons.
 The main tables above keep the single models, because those are the comparisons the study was designed for.
 
 ## 6. Error analysis (I14)
@@ -444,7 +451,8 @@ follows the same order (typical, strong example, failure).
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
 are not claimed. (2) ~5,000 iterations instead of BRIGHT's 50,000, and Türkiye-only training (777 tiles):
-absolute numbers are not comparable with BRIGHT's. (3) Tiles in the standard split can be spatial neighbours,
+absolute numbers are not comparable with BRIGHT's, and §5.6 shows that 15,000 iterations already add about
+two points; the main comparisons use the 5,000-iteration models. (3) Tiles in the standard split can be spatial neighbours,
 so train–test leakage through shared context is possible; a city-wise split was not run. (4) Corruptions are
 synthetic; real misregistration and real speckle differ. (5) The alignment signal does not work on this data.
 (6) Footprints are taken from the reference labels, i.e. perfect; real OSM or cadastre footprints are
@@ -459,8 +467,8 @@ a reliability gate does not add accuracy, but with weak supervision it becomes a
 sensor the model trusts; at building level it shows no reliable gain over three seeds, so better supervision
 targets (e.g. keeping SAR weight up under speckle) are the next step. Combined with temperature scaling and building-level abstention, the system keeps
 calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
-coordinator why — except for misalignment, which our signal fails to detect. Averaging three seeds is the cheapest accuracy gain we found
-(about two points, at three times the compute). Negative results (no gain from
+coordinator why — except for misalignment, which our signal fails to detect. Training longer (15,000 iterations) and averaging three seeds
+each add about two points; the first costs nothing at inference time. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing, no gain from the evidence gate
 target or the optical fallback) are reported as such.
 

@@ -85,9 +85,15 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
         if g:
             ctx["s0"][name] = {"clean": g["clean"]["pixel"]["mIoU"], "best_iter": t.get("best_iter"),
                                "corr": float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]))}
+    for name in ("gated_long", "two_branch_aug_long"):
+        its = [(_load(d / "train_summary.json") or {}).get("best_iter") for d in sorted(results.glob(f"final_{name}_s[0-9]*"))]
+        its = [i for i in its if i is not None]
+        if its and name in ctx:
+            ctx[name]["best_iters"] = " / ".join(f"{i:,}" for i in its)
+            ctx[name]["best_iter_min"], ctx[name]["best_iter_max"] = f"{min(its):,}", f"{max(its):,}"
     ctx["val_best_corr"] = max(ctx["val"], key=lambda n: ctx["val"][n]["corr"]) if ctx["val"] else ""
     # per-seed corrupted means of the key models (for the S2 criterion)
-    for name in ("baseline", "gated", "two_branch_aug", "gated_nosup"):
+    for name in ("baseline", "gated", "two_branch_aug", "gated_nosup", "gated_long", "two_branch_aug_long"):
         vals = []
         for dd in sorted(results.glob(f"final_{name}_s*")):
             g = _load(dd / f"grid_{split}.json")
@@ -322,11 +328,12 @@ def main() -> None:
     ap.add_argument("--pdf", action="store_true")
     ap.add_argument("--student-id", default="", help="printed on page 1 of the submitted PDF only")
     ap.add_argument("--pdf-name", default=PDF_NAME)
+    ap.add_argument("--build-dir", default=str(REPORT / "build"), help="where the rendered markdown/HTML go")
     args = ap.parse_args()
     ctx, extra = build_context(Path(args.results), args.split)
     ctx["student_id"] = f" ({args.student_id})" if args.student_id else ""
     md = render(Path(args.src).read_text(), ctx, extra)
-    build = REPORT / "build"
+    build = Path(args.build_dir)
     build.mkdir(parents=True, exist_ok=True)
     out_md = build / "report.md"
     out_md.write_text(md)
