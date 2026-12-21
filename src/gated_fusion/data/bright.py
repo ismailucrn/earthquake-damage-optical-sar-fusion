@@ -73,6 +73,7 @@ class BrightTiles(Dataset):
         train: bool = False,
         crop_size: int | None = 512,
         seed: int = 0,
+        instances: bool = False,
     ) -> None:
         self.cache_dir = Path(cache_dir)
         self.ids = list(ids)
@@ -81,6 +82,7 @@ class BrightTiles(Dataset):
         self.train = train
         self.crop_size = crop_size
         self.rng = np.random.default_rng(seed)
+        self.instances = instances  # add a per-building instance map (for the building-level loss)
 
     def __len__(self) -> int:
         return len(self.ids)
@@ -108,7 +110,12 @@ class BrightTiles(Dataset):
         pre, post, label = t["pre"], t["post"], t["label"][None]
         if self.train:
             pre, post, label = self._augment([pre, post, label])
-        return tile_tensors(pre, post, label[0], self.sar_stats, self.task, tid)
+        out = tile_tensors(pre, post, label[0], self.sar_stats, self.task, tid)
+        if self.instances:
+            from ..metrics import building_instances
+
+            out["instance"] = torch.from_numpy(building_instances(label[0])[0].astype(np.int64))
+        return out
 
 
 def tile_tensors(pre: np.ndarray, post: np.ndarray, label: np.ndarray, sar_stats: dict,

@@ -1,0 +1,4 @@
+# Ungated two-branch + aug, 15k iterations, with the building-level loss (pair for gated_bld_long).
+_base_: two_branch_aug_long.yaml
+train:
+  building_loss_weight: 0.5

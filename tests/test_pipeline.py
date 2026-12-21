@@ -1,5 +1,7 @@
 """End-to-end smoke test: synthetic tiles -> cache -> train -> resume -> evaluate."""
 import json
+
+import numpy as np
 import subprocess
 import sys
 
@@ -97,3 +99,15 @@ def test_build_report_renders_without_placeholders(tmp_path):
     _run(ROOT / "scripts/build_report.py", "--build-dir", tmp_path)
     text = (tmp_path / "report.md").read_text()
     assert "{{" not in text and "| Model |" in text
+
+
+def test_training_with_building_loss(synthetic_data, tmp_path):
+    run = tmp_path / "bld"
+    out = _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated_v2.yaml", "--run-dir", run, "--set",
+               f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
+               "device=cpu", "model.encoder_weights=null", "train.iters=3", "train.batch_size=2", "train.crop_size=32",
+               "train.workers=0", "train.amp=false", "train.eval_every=3", "train.log_every=1", "eval.batch_size=1",
+               "train.building_loss_weight=0.5")
+    assert (run / "best.pt").exists()
+    losses = [json.loads(line)["loss"] for line in (run / "log.jsonl").read_text().splitlines() if '"loss"' in line]
+    assert losses and all(np.isfinite(losses))

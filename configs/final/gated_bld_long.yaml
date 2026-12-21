@@ -1,0 +1,5 @@
+# Full model, 15k iterations, plus a building-level loss: cross-entropy on footprint-averaged probabilities
+# (losses.building_loss), aimed at the weak damaged / destroyed separation.
+_base_: gated_long.yaml
+train:
+  building_loss_weight: 0.5

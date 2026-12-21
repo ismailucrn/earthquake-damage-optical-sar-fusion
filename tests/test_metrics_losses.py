@@ -64,3 +64,29 @@ def test_loss_ignores_background_and_backprops():
     assert torch.isfinite(loss) and logits.grad.abs().sum() > 0
     all_ignored = CELovaszLoss()(logits, torch.full((2, 8, 8), 255))
     assert all_ignored.item() == 0
+
+
+def test_building_loss_matches_manual_per_building_ce():
+    import torch
+    import torch.nn.functional as F
+
+    from gated_fusion.losses import building_loss
+
+    torch.manual_seed(0)
+    logits = torch.randn(2, 3, 4, 4, requires_grad=True)
+    inst = torch.zeros(2, 4, 4, dtype=torch.long)
+    target = torch.full((2, 4, 4), 255, dtype=torch.long)
+    inst[0, :2, :2], target[0, :2, :2] = 1, 2      # tile 0: one destroyed building
+    inst[1, 2:, :], target[1, 2:, :] = 1, 0        # tile 1: one intact building
+    inst[1, 0, 0], target[1, 0, 0] = 2, 1          # and a one-pixel damaged one
+    loss = building_loss(logits, inst, target)
+    p = F.softmax(logits, 1)
+    m0 = p[0, :, :2, :2].mean((1, 2))
+    m1 = p[1, :, 2:, :].mean((1, 2))
+    m2 = p[1, :, 0, 0]
+    manual = -(torch.log(m0[2]) + torch.log(m1[0]) + torch.log(m2[1])) / 3
+    assert torch.allclose(loss, manual, atol=1e-5)
+    loss.backward()
+    assert logits.grad is not None and torch.isfinite(logits.grad).all()
+    empty = building_loss(logits, torch.zeros_like(inst), target)
+    assert float(empty) == 0.0

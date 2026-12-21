@@ -13,7 +13,7 @@ from torch.utils.data import DataLoader
 
 from .corruptions import CorruptionAugment, SarScale, apply_corruption
 from .data.bright import CLASS_NAMES, BrightTiles, load_sar_stats, num_classes, read_split, worker_init_fn
-from .losses import CELovaszLoss, gate_supervision_loss
+from .losses import CELovaszLoss, building_loss, gate_supervision_loss
 from .metrics import ConfusionMatrix, building_metrics, building_predictions
 from .quality_signals import signals as quality_signals
 from .models import build_model, count_parameters
@@ -34,6 +34,7 @@ def make_dataset(cfg: dict, split: str, train: bool) -> BrightTiles:
         train=train,
         crop_size=cfg["train"]["crop_size"] if train else None,
         seed=cfg["seed"],
+        instances=train and float(cfg["train"].get("building_loss_weight", 0.0)) > 0,
     )
 
 
@@ -163,6 +164,7 @@ def train(cfg: dict, run_dir: str | Path) -> dict:
     k = num_classes(cfg["task"])
     model = build_model(cfg["model"], k, sar_stats=train_ds.sar_stats).to(device)
     gate_lambda = float(tc.get("gate_loss_weight", 0.0))
+    building_lambda = float(tc.get("building_loss_weight", 0.0))
     augment = CorruptionAugment(tc.get("corruptions"), SarScale.from_stats(train_ds.sar_stats), cfg["seed"])
     criterion = CELovaszLoss(tc.get("lovasz_weight", 0.75), class_weights=tc.get("class_weights")).to(device)
     opt = torch.optim.AdamW(model.parameters(), lr=tc["lr"], weight_decay=tc.get("weight_decay", 1e-2))
@@ -196,6 +198,9 @@ def train(cfg: dict, run_dir: str | Path) -> dict:
                 logits = model(batch)
                 loss = criterion(logits.float(), batch["target"])
                 w = getattr(model, "weights_for_loss", None)
+                if building_lambda > 0 and "instance" in batch:
+                    loss = loss + building_lambda * building_loss(logits.float(), batch["instance"], batch["target"],
+                                                                  criterion.class_weights)
                 if gate_lambda > 0 and w is not None and "gate_mask" in batch:
                     loss = loss + gate_lambda * gate_supervision_loss(w.float(), batch["gate_target"], batch["gate_mask"])
             opt.zero_grad(set_to_none=True)

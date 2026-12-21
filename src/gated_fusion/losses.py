@@ -64,3 +64,31 @@ def gate_supervision_loss(weights: torch.Tensor, target: torch.Tensor, mask: tor
         return weights.sum() * 0.0
     ce = -(target * torch.log(weights.clamp_min(1e-6))).sum(1)
     return (ce * mask).sum() / mask.sum()
+
+
+def building_loss(logits: torch.Tensor, instances: torch.Tensor, target: torch.Tensor,
+                  class_weights: torch.Tensor | None = None, ignore_index: int = 255) -> torch.Tensor:
+    """Cross-entropy on footprint-averaged probabilities, one term per building.
+
+    The evaluation (and the coordinator) decides per building from the mean probability inside its footprint,
+    so this loss trains that quantity directly. ``instances`` (B, H, W): 0 = no building, 1..n per tile;
+    ``target`` (B, H, W): class per pixel (constant inside a building), ``ignore_index`` outside.
+    """
+    b, k = logits.shape[:2]
+    probs = F.softmax(logits.float(), dim=1).permute(0, 2, 3, 1).reshape(b, -1, k)
+    inst = instances.reshape(b, -1).long()
+    tgt = target.reshape(b, -1).long()
+    offsets = torch.cumsum(torch.cat([inst.new_zeros(1), inst.amax(1)[:-1]]), 0)
+    gid = (inst + offsets[:, None])[inst > 0] - 1
+    if gid.numel() == 0:
+        return logits.sum() * 0.0
+    n = int(gid.max()) + 1
+    p = probs[inst > 0]
+    sums = probs.new_zeros(n, k).index_add_(0, gid, p)
+    area = torch.bincount(gid, minlength=n).float()
+    cls = tgt.new_full((n,), ignore_index).scatter_(0, gid, tgt[inst > 0])
+    keep = (area > 0) & (cls != ignore_index)
+    if not keep.any():
+        return logits.sum() * 0.0
+    mean = sums[keep] / area[keep, None]
+    return F.nll_loss(torch.log(mean.clamp_min(1e-8)), cls[keep], weight=class_weights)
