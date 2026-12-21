@@ -1,0 +1,17 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-long-analysis",
+  "title": "BRIGHT Turkey long analysis",
+  "code_file": "long_analysis.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+    "KAGGLE_USERNAME/bright-turkey-extra-methods",
+    "KAGGLE_USERNAME/bright-turkey-long-seeds"
+  ],
+  "competition_sources": []
+}
