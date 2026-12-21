@@ -133,6 +133,7 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
             "cov": {k: v["coverage"] for k, v in c.items()},
             "top10": {k: v["blocks"]["destroyed_in_top10pct_blocks"] for k, v in c.items()}}
     ctx["eas"], extra_seeds = seed_context(results, split)
+    ctx["doubt"] = doubt_context(results)
     if "final_baseline_s0" in ea:
         c = ea["final_baseline_s0"]["conditions"]
         ctx["ea_base"] = {"missed_d": {k: v["errors"]["accepted"]["missed_destroyed"] for k, v in c.items()},
@@ -186,6 +187,43 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
         rows.append(f"| {lab} | {seeds} | {g['clean']['pixel']['mIoU']:.3f} | {corr:.3f} | "
                     f"{g.get('sar_missing', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | "
                     f"{g.get('sar_speckle_L1', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | {ece_c} | {aurc} | {cau} | {md} |")
+    return rows
+
+
+DOUBT_MODELS = [("gated", "**Full model**"), ("gated_long", "Full, 15k iterations"), ("two_branch_aug", "Two-branch + aug"),
+                ("gated_nosup", "Gated + aug, no gate sup."), ("baseline", "Early fusion (no aug)"), ("sar_only", "SAR only")]
+DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
+
+
+def doubt_context(results: Path) -> dict:
+    """Mean over seeds of the doubt_test.json summaries (learned abstention vs top probability)."""
+    out = {}
+    for name, _ in DOUBT_MODELS:
+        ds = [d for x in sorted(results.glob(f"final_{name}_s[0-9]*")) if (d := _load(x / "doubt_test.json"))]
+        if not ds:
+            continue
+        out[name] = {"n": len(ds)}
+        for rule in DOUBT_RULES:
+            out[name][rule] = {k: float(np.mean([d["summary"][rule][k] for d in ds])) for k in ds[0]["summary"][rule]}
+        sm = [d["conditions"]["sar_missing"] for d in ds if "sar_missing" in d["conditions"]]
+        if sm:
+            out[name]["sar_missing"] = {r: float(np.mean([c[r]["missed_destroyed"] for c in sm])) for r in DOUBT_RULES}
+            out[name]["sar_missing_cov"] = {r: float(np.mean([c[r]["coverage"] for c in sm])) for r in DOUBT_RULES}
+    return out
+
+
+def table_doubt(dc: dict) -> list[str]:
+    rows = ["| Model (seeds) | rule | coverage | missed destroyed, sum over 15 conditions | AURC destroyed | caught @20 % |",
+            "|---|---|---|---|---|---|"]
+    lab = {"max_prob": "top probability", "doubt": "doubt (val threshold)", "doubt_matched": "doubt (same coverage)"}
+    for name, mlab in DOUBT_MODELS:
+        if name not in dc:
+            continue
+        for i, rule in enumerate(DOUBT_RULES):
+            r = dc[name][rule]
+            first = f"{mlab} ({dc[name]['n']})" if i == 0 else ""
+            rows.append(f"| {first} | {lab[rule]} | {r['mean_coverage']:.2f} | {r['missed_destroyed_sum']:.0f} | "
+                        f"{r['mean_AURC_destroyed']:.3f} | {r['mean_caught@20']:.2f} |")
     return rows
 
 
@@ -283,6 +321,7 @@ def render(text: str, ctx: dict, extra: dict) -> str:
         "gate": lambda: mt.table_gate(extra["runs"]), "selective": lambda: mt.table_selective(extra["runs"]),
         "errors": lambda: table_errors(extra["ea"]),
         "errors_seeds": lambda: table_errors_seeds(extra["eas"]),
+        "doubt": lambda: table_doubt(ctx["doubt"]),
         "extra": lambda: table_extra(extra["runs"], extra["extra"], ctx["eas"]), "reasons": lambda: table_reasons(extra["ea"]),
         "categories": lambda: table_categories(extra["ea"]), "blocks": lambda: table_blocks(extra["ea"]),
         "benchmark": lambda: table_benchmark(ctx["bench"], extra["runs"]),
