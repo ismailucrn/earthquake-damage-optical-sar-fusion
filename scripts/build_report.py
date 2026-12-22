@@ -31,7 +31,8 @@ EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gat
              ("final_sar_only_s0", "SAR only"), ("final_baseline_s0", "Early fusion (no aug)")]
 # models with error analysis on all seeds: same-augmentation comparison averaged over seeds
 EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup."),
-                  ("two_branch_aug", "Two-branch fixed 0.5 + aug"), ("gated_ev", "Full, evidence gate target")]
+                  ("two_branch_aug", "Two-branch fixed 0.5 + aug"), ("gated_ev", "Full, evidence gate target"),
+                  ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR EfficientNet-B2")]
 # extra methods (section 5.5): test-time combinations of trained runs, the evidence gate target, longer training
 EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed ensemble"),
                 ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble"),
@@ -39,7 +40,8 @@ EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed en
                 ("gated_ev", "Full, evidence gate target"), ("gated_long", "Full, 15k iterations"),
                 ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
                 ("gated_bld_long", "Full, 15k + building loss"), ("two_branch_aug_bld_long", "Two-branch + aug, 15k + building loss"),
-                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble")]
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble"),
+                ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR branch EfficientNet-B2")]
 
 
 def _load(p: Path):
@@ -196,7 +198,7 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
 
 DOUBT_MODELS = [("gated", "**Full model**"), ("two_branch_aug", "Two-branch + aug"),
                 ("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
-                ("gated_long_ens", "Full, 15k, 3-seed ensemble")]
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("gated_het", "Full, SAR branch EfficientNet-B2")]
 DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
 
 
