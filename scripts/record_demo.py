@@ -4,9 +4,9 @@
     pip install playwright && python -m playwright install chromium
     python scripts/record_demo.py --tile turkey-earthquake_00000918 --out demo/demo_backup.webm
 
-Walks through the conditions given by --conditions (default: strong speckle, SAR missing, wrong
-optical tile). For each it first shows the headline numbers, the three maps and the gate bars, then
-the building table. Writes a .webm video (Playwright's format). With an installed Google Chrome
+Walks through the conditions given by --conditions (default: clean, strong speckle, wrong
+optical tile). For each it shows the headline numbers and the two inputs, then the three maps and the
+gate bars, then the building table. Writes a .webm video (Playwright's format). With an installed Google Chrome
 (--executable) headless runs may stop after about 30 s: record fewer conditions per run and join.
 """
 from __future__ import annotations
@@ -62,10 +62,12 @@ def main() -> None:
             page.get_by_role("button", name="Assess").click()
             page.wait_for_function("c => document.body.innerText.includes('input: ' + c)", arg=cond, timeout=30_000)
             page.wait_for_timeout(1500)  # images and table settle
-            scroll_to(page, "Which sensor the gate trusts", GATE_BLOCK_PX)  # headline, maps and gate together
-            page.wait_for_timeout(args.pause * 600)
-            scroll_to(page, "Buildings (field-team ones first")  # then the per-building table
+            page.evaluate("window.scrollTo({top: 0, behavior: 'smooth'})")  # headline and the two inputs
             page.wait_for_timeout(args.pause * 400)
+            scroll_to(page, "Which sensor the gate trusts", GATE_BLOCK_PX)  # maps and gate together
+            page.wait_for_timeout(args.pause * 400)
+            scroll_to(page, "Buildings (field-team ones first")  # then the per-building table
+            page.wait_for_timeout(args.pause * 200)
             if args.screenshots:
                 shots = Path(args.screenshots)
                 shots.mkdir(parents=True, exist_ok=True)

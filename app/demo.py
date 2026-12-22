@@ -35,6 +35,8 @@ CORRUPTIONS = {
     "Clouds over optical (30%)": ("optical_cloud", 0.3),
 }
 
+INPUT_PX = 460  # input image height: headline and both inputs fit a 900 px window without scrolling
+
 
 def tile_ids(tiles_dir: Path) -> list[str]:
     ids = sorted(p.stem for p in Path(tiles_dir).glob("*.npz") if p.stem != "sar_stats")
@@ -137,8 +139,8 @@ def build_ui(assessor: DamageAssessor, tiles_dir: Path, default_tile: str | None
             go = gr.Button("Assess", variant="primary")
         head = gr.HTML()
         with gr.Row():
-            o_img = gr.Image(label="Input 1 · optical, before (as the model sees it)")
-            s_img = gr.Image(label="Input 2 · SAR radar, after (as the model sees it)")
+            o_img = gr.Image(label="Input 1 · optical, before (as the model sees it)", height=INPUT_PX)
+            s_img = gr.Image(label="Input 2 · SAR radar, after (as the model sees it)", height=INPUT_PX)
         gr.HTML(f"<div style='font-size:15px'>{legend}</div>")
         with gr.Row():
             t_img = gr.Image(label="Ground truth (on optical)")
