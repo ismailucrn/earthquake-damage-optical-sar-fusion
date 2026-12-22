@@ -172,7 +172,7 @@ ve `docs/degradis_repo_check.md` tarihçe olarak kalır; yeni işte referans al�
 - Olumsuz sonuçlar (kapı augmentasyonlu kapısız modeli geçemezse, optik katkı yapmazsa) saklanmaz, raporlanır.
 - Seed sayısı, iterasyon kısaltması, komşu karo sızıntısı gibi sınırlar raporda yazılır.
 - Rapordaki her sayı `results/` altındaki bir JSON'dan `make_tables.py` ile üretilir; elle yazılmaz.
-- Raporda AI kullanımı açıklanır. (Kullanıcı ders kuralını biliyor; uyarıyı tekrarlama.)
+- Ödev metni AI beyanı istemiyor; Ismail 22 Aralık'ta rapordaki AI paragrafının kaldırılmasını istedi. Ders kuralı (1. hafta slaytı): AI fikir üretimi için kullanılmamalı, kararlar öğrenciye ait olmalı, sorulursa kullanım gizlenmez.
 
 ### Testler
 - `pytest -q` CPU'da birkaç saniyede, veri olmadan geçmeli. Her yeni modül kendi testiyle gelir. Asgari kapsam:

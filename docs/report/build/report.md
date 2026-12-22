@@ -698,7 +698,7 @@ smaller share of all misclassified destroyed buildings (0.52 vs
 For the 5,000-iteration models the grid was re-run in a separate folder only to store per-building signals; their
 reported grids are unchanged.
 
-## 7. Limitations, conclusion, AI use
+## 7. Limitations and conclusion
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
 are not claimed. (2) ~5,000 iterations instead of BRIGHT's 50,000, and Türkiye-only training (777 tiles):
@@ -741,11 +741,6 @@ model. S3 destroyed-class AURC clearly better than random: **not met** with the 
 by the learned doubt score added afterwards (§6), which we report separately because it was not part of the plan. S4 lower ECE under corruption: met, but narrowly with the EfficientNet-B2 SAR branch (mean over the corruptions
 0.031 vs 0.037 for early fusion; 0.015 with ResNet-34 for SAR).
 S5 gate overhead below 10 %: met (3.8%).
-
-**Use of AI.** Claude (Anthropic) was used throughout as a coding and writing assistant: for discussing the
-project idea and plan, writing and testing the code in `src/`, `scripts/` and `app/`, running the Kaggle
-experiments through the command line, and drafting this report. Design decisions, the evaluation protocol
-and the interpretation were reviewed by the author; all numbers come from the logged results.
 
 ## References
 

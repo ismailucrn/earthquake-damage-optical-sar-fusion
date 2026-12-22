@@ -110,8 +110,22 @@ notebook (not in git because of size and licence). Pick a tile and an input cond
 strong speckle, optical missing, wrong optical tile, SAR missing, clouds) to see the damage map, the buildings
 sent to a field team with reasons, the gate weights and the block visiting order.
 
+## Reused components
+
+| Component | Source | Used for |
+|---|---|---|
+| UNet, ResNet-34 and EfficientNet-B2 encoders, ImageNet weights | `segmentation_models_pytorch` (MIT) | both branches, early fusion, unimodal models |
+| Lovász-softmax loss | Berman et al., CVPR 2018, reference code (MIT), re-implemented in `src/gated_fusion/losses.py` | CE + Lovász loss, as in BRIGHT |
+| Train / val / test split lists | BRIGHT repository, `standard_ML` lists (commit `5926914`), filtered to Türkiye by `scripts/make_splits.py` | data splits |
+| Dataset | BRIGHT (Chen et al., ESSD 2025) | all experiments |
+| Lee filter, ratio-of-averages edges, linear CKA | published formulas (Lee 1980; Touzi et al. 1988; Kornblith et al. 2019), own implementation | SAR input variant, representation analysis |
+| Gradio, Playwright | open-source libraries | demo and its recording |
+
+Everything else (corruptions, quality signals, gate, two-branch fusion, calibration, abstention, reasons,
+doubt score, analysis and report scripts) is written for this project.
+
 ## Data and licence
 
 BRIGHT (Chen et al., ESSD 2025; Zenodo 14619797, mirror `Kullervo/BRIGHT` on Hugging Face). Optical images and
 labels CC-BY-NC-4.0, SAR CC-BY-4.0. This repository contains no imagery, only download scripts, split lists
-and results. AI assistance (Claude) was used for code and writing; see the report.
+and results.
