@@ -60,7 +60,8 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
         d = {"clean": g["clean"]["pixel"]["mIoU"], "corr": float(np.mean(corr)), "seeds": r["n_seeds"],
              "clean_std": r["clean_std"], "corr_std": r["corr_std"], "bf1": g["clean"]["building"]["macro_F1"],
              "cond": {k: v["pixel"]["mIoU"] for k, v in g.items()},
-             "iou": g["clean"]["pixel"]["IoU"]}
+             "iou": g["clean"]["pixel"]["IoU"],
+             "ciou": {k: v["pixel"]["IoU"] for k, v in g.items()}}
         if "gate" in g["clean"]:
             d["w"] = {k: v["gate"]["w_opt_mean"] for k, v in g.items() if "gate" in v}
         s = r["selective"]

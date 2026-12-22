@@ -128,3 +128,18 @@ def test_combo_runs_through_grid_and_selective(synthetic_data, tmp_path):
     assert 0 <= grid["clean"]["pixel"]["mIoU"] <= 1
     assert grid["sar_missing"]["gate"]["w_opt_mean"] == pytest.approx(1.0)  # every tile routed to optical
     assert (run / "selective_val.json").exists()
+
+
+def test_representation_similarity_script(synthetic_data, tmp_path):
+    res = tmp_path / "res"
+    common = [f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
+              "device=cpu", "model.encoder_weights=null", "train.iters=1", "train.batch_size=2", "train.crop_size=32",
+              "train.workers=0", "train.amp=false", "train.eval_every=1", "train.log_every=1", "eval.batch_size=1"]
+    for name in ("a_s0", "a_s1"):
+        _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/gated_v2.yaml", "--run-dir", res / name, "--set", *common)
+    out = tmp_path / "rep.json"
+    _run(ROOT / "scripts/representation_similarity.py", "--results", res, "--runs", "a_s0", "--pairs", "a_s0:a_s1",
+         "--tiles", "2", "--per-tile", "8", "--device", "cpu", "--out", out)
+    rep = json.loads(out.read_text())
+    assert len(rep["opt_vs_sar"]["a_s0"]) == 5 and len(rep["pairs"]["a_s0:a_s1"]["sar"]) == 5
+    assert all(0 <= v <= 1 + 1e-6 for v in rep["opt_vs_sar"]["a_s0"])

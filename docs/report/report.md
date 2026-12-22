@@ -36,6 +36,29 @@ it cannot show damage. With footprints given, part of the optical contribution i
 BRIGHT reports only a small optical gain in this setting [1]. We therefore treat **SAR-only** as the main
 unimodal competitor and report honestly where optical does not help.
 
+**Why this is multimodal (course definition).** The course calls two sources different modalities when their
+structure, noise, sampling process or semantic role require meaningfully different representation or evaluation
+decisions. Pre-event optical and post-event SAR differ on all four, and each difference changed a design decision:
+
+| Criterion | Pre-event optical (Maxar) | Post-event SAR (Capella / Umbra) | Decision it forced |
+|---|---|---|---|
+| Structure | 3 channels, reflected colour and texture | 1 channel, backscatter amplitude, side-looking geometry (layover, shadow) | separate encoders and input normalisation (ImageNet statistics vs. training-set SAR statistics); a SAR-specific encoder variant (§5.6) |
+| Noise | clouds, haze, outdated scene | multiplicative speckle, misregistration | modality-specific corruptions and quality signals (ENL for speckle, edge alignment for shift, cloud and wrong-tile tests for optical) |
+| Sampling | passive sensor, daylight, other date | active microwave, day/night, through clouds | each input can be missing independently: missing-input flags, modality dropout, a gate that re-weights per tile |
+| Semantic role | *what was there*: building shape and type | *what happened*: the only post-event evidence of damage | unimodal baselines for both, abstention that reads which sensor failed |
+
+The roles are visible in the results (test, per-class IoU, mean over seeds where available). Without SAR the full
+model's *destroyed* IoU falls from {{gated.ciou.clean.destroyed:.2f}} to {{gated.ciou.sar_missing.destroyed:.2f}};
+without optical it falls only to {{gated.ciou.optical_missing.destroyed:.2f}}. Alone, SAR finds destroyed buildings
+better ({{sar_only.iou.destroyed:.2f}}) and optical finds *damaged* ones slightly better ({{optical_only.iou.damaged:.2f}} vs
+{{sar_only.iou.damaged:.2f}}, probably a building-type prior, since optical cannot see the damage itself); fused, the destroyed IoU
+({{gated.iou.destroyed:.2f}}) is above either sensor alone. In the setting of RGB vs. depth that the course mentions as a
+borderline case, two channels of one observation could be stacked; here they are two observations from different
+sensors and dates, which is why each can break independently. On clean data, stacking them (early fusion,
+{{baseline.clean:.3f}}) is as good as separate encoders ({{gated.clean:.3f}}); the separate representation pays off only
+when an input degrades (corrupted mean {{baseline.corr:.3f}} vs {{gated.corr:.3f}}; with the same augmentation
+early fusion reaches {{baseline_aug.clean:.3f}} clean / {{baseline_aug.corr:.3f}} corrupted, one seed).
+
 **What goes wrong in practice.** The two images come from different sensors and dates: SAR can be shifted
 relative to the optical image, extra speckle appears in some acquisitions, one image can be missing, or the
 optical tile can show the wrong place or an outdated scene. A model that silently trusts a broken input is

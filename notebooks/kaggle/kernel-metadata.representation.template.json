@@ -1,0 +1,17 @@
+{
+  "id": "KAGGLE_USERNAME/bright-turkey-representation",
+  "title": "BRIGHT Turkey representation",
+  "code_file": "representation.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "kernel_sources": [
+    "KAGGLE_USERNAME/bright-turkey-day1-baseline",
+    "KAGGLE_USERNAME/bright-turkey-final-runs",
+    "KAGGLE_USERNAME/bright-turkey-heterogeneous"
+  ],
+  "competition_sources": []
+}
