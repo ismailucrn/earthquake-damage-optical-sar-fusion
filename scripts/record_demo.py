@@ -15,7 +15,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-DEFAULT_CONDITIONS = ["Clean", "Strong speckle (L=1)", "SAR missing", "Optical from another tile"]
+DEFAULT_CONDITIONS = ["Strong speckle (L=1)", "SAR missing", "Optical from another tile"]
 
 
 def choose(page, label: str, value: str) -> None:
@@ -48,7 +48,7 @@ def main() -> None:
         page.wait_for_selector("text=buildings", timeout=60_000)  # first assessment loaded
         choose(page, "Tile", args.tile)
         for cond in args.conditions:
-            choose(page, "Input condition", cond)
+            choose(page, "Break an input", cond)
             page.get_by_role("button", name="Assess").click()
             page.wait_for_timeout(1500)
             page.mouse.wheel(0, -5000)

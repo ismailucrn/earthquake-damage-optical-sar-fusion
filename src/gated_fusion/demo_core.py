@@ -77,7 +77,8 @@ class DamageAssessor:
         tid = np.array(["tile"] * n)
         blocks = block_priority(tid, b["cy"], b["cx"], p[:, 2] if n else np.zeros(0), b["area"], block_px)
         return {
-            "probs": probs, "pred": p.argmax(1) if n else np.zeros(0, int), "conf": conf, "abstain": abstain,
+            "probs": probs, "p": p if n else np.zeros((0, 3)), "pred": p.argmax(1) if n else np.zeros(0, int),
+            "conf": conf, "abstain": abstain,
             "p_destroyed": p[:, 2] if n else np.zeros(0), "gt": b["gt"], "area": b["area"],
             "cy": b["cy"], "cx": b["cx"], "signals": sig, "w_opt": w_opt,
             "reason": REASONS[reason_idx], "reason_text": REASON_TEXT[REASONS[reason_idx]],
@@ -85,20 +86,48 @@ class DamageAssessor:
             "sar_view": self.scale.to_raw(batch["sar"][0].float()).cpu().numpy(),
         }
 
-    def building_rows(self, res: dict, only_abstained: bool = True, limit: int = 50) -> list[list]:
-        """Table rows: id, predicted class, confidence, P(destroyed), status, reason."""
+    def building_rows(self, res: dict, only_abstained: bool = False, limit: int = 60) -> list[list]:
+        """Table rows: id, truth, model says, confidence, decision, why.
+
+        Field-team buildings come first (least confident first), then accepted ones. The
+        "why" is per building: the two classes the model is torn between, plus the tile's
+        input warning when the quality signals flag one.
+        """
         rows = []
-        order = np.argsort(res["conf"], kind="stable")
+        order = np.lexsort((res["conf"], ~res["abstain"]))  # abstained first, then by confidence
         for i in order:
             if only_abstained and not res["abstain"][i]:
                 continue
-            status = "field team" if res["abstain"][i] else "accepted"
-            rows.append([int(i), CLASS_LABELS[int(res["pred"][i])], round(float(res["conf"][i]), 3),
-                         round(float(res["p_destroyed"][i]), 3), status,
-                         res["reason_text"] if res["abstain"][i] else ""])
+            ab = bool(res["abstain"][i])
+            rows.append([int(i), CLASS_LABELS[int(res["gt"][i])], CLASS_LABELS[int(res["pred"][i])],
+                         round(float(res["conf"][i]), 2), "send a team" if ab else "accepted",
+                         building_reason(res["p"][i], res["reason"]) if ab else ""])
             if len(rows) >= limit:
                 break
         return rows
+
+
+def building_reason(p_row: np.ndarray, tile_reason: str) -> str:
+    """Why one building goes to a field team: its top two classes, and any tile-level input warning."""
+    top = np.argsort(-np.asarray(p_row))[:2]
+    torn = (f"torn between {CLASS_LABELS[top[0]]} ({p_row[top[0]]:.2f}) "
+            f"and {CLASS_LABELS[top[1]]} ({p_row[top[1]]:.2f})")
+    if tile_reason == "model_uncertain":
+        return torn
+    return f"{REASON_TEXT[tile_reason].split(':')[0]}; {torn}"
+
+
+def tile_summary(res: dict) -> dict:
+    """Counts for the coordinator view: accepted per class, sent to a team, and (from the
+    ground truth) what happened to the truly destroyed buildings."""
+    pred, ab, gt = res["pred"], res["abstain"], res["gt"]
+    out = {c: int(((pred == i) & ~ab).sum()) for i, c in enumerate(CLASS_LABELS)}
+    d = gt == 2
+    out.update(n=int(len(pred)), team=int(ab.sum()), destroyed_true=int(d.sum()),
+               destroyed_found=int((d & ~ab & (pred == 2)).sum()), destroyed_team=int((d & ab).sum()),
+               destroyed_as_damaged=int((d & ~ab & (pred == 1)).sum()),
+               destroyed_missed=int((d & ~ab & (pred == 0)).sum()))
+    return out
 
 
 # --------------------------------------------------------------------------- rendering

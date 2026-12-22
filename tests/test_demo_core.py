@@ -2,7 +2,8 @@ import numpy as np
 
 from conftest import ROOT
 from gated_fusion.data.io import load_cached
-from gated_fusion.demo_core import DamageAssessor, optical_to_rgb, render_buildings, sar_to_rgb
+from gated_fusion.demo_core import (DamageAssessor, building_reason, optical_to_rgb, render_buildings, sar_to_rgb,
+                                    tile_summary)
 from test_pipeline import _run
 
 
@@ -27,7 +28,12 @@ def test_assessor_on_synthetic_tile(synthetic_data, tmp_path):
     img = render_buildings(opt, tile["label"], miss["pred"], miss["abstain"])
     assert img.shape == opt.shape == sar.shape and img.dtype == np.uint8
     rows = a.building_rows(miss, only_abstained=False)
-    assert len(rows) == len(miss["pred"]) or len(rows) == 50
+    assert len(rows) == min(len(miss["pred"]), 60)
+    assert all(r[5].startswith("SAR missing; torn between") for r in rows if r[4] == "send a team")
+    s = tile_summary(miss)
+    assert s["intact"] + s["damaged"] + s["destroyed"] + s["team"] == s["n"]
+    assert s["destroyed_found"] + s["destroyed_team"] + s["destroyed_as_damaged"] + s["destroyed_missed"] \
+        == s["destroyed_true"]
 
 
 def test_demo_runner_and_ui(synthetic_data, tmp_path):
@@ -46,8 +52,15 @@ def test_demo_runner_and_ui(synthetic_data, tmp_path):
     runner = demo.make_runner(a, synthetic_data["cache"])
     tid = synthetic_data["ids"]["val"][0]
     for name in demo.CORRUPTIONS:
-        opt, sar, truth, pred, summary, rows, blocks = runner(tid, name)
-        assert opt.shape == pred.shape and "buildings" in summary
-    assert "Model without a gate" in summary
+        head, truth, clean_map, pred, gate, rows, opt, sar, blocks = runner(tid, name)
+        assert opt.shape == pred.shape == clean_map.shape and "buildings" in head
+        assert all(len(r) == 6 for r in rows)
+    assert "Model without a gate" in gate
     pytest.importorskip("gradio")
     assert demo.build_ui(a, synthetic_data["cache"]) is not None
+
+
+def test_building_reason():
+    p = np.array([0.5, 0.1, 0.4])
+    assert building_reason(p, "model_uncertain") == "torn between intact (0.50) and destroyed (0.40)"
+    assert building_reason(p, "high_speckle").startswith("High SAR speckle; torn between intact")
