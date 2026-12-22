@@ -22,6 +22,11 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > ({{gated_long.clean:.3f}} / {{gated_long.corr:.3f}}); combining both gives {{gated_long_ens.clean:.3f}} / {{gated_long_ens.corr:.3f}}.
 > A learned abstention score that also reads the quality signals turns the destroyed-class AURC from worse than
 > random into clearly better (§6). A SAR-preserving gate target, an optical fallback and a building-level loss did not help (§5.6).
+> Treating SAR with its own representation (§5.7): the two branches learn clearly different features (CKA
+> {{cka.gated_s0.deep:.2f}} at the deepest scale vs {{cka_pairs.gated.sar.deep:.2f}} between seeds of one branch); a SAR-specific
+> encoder is smaller and as accurate; a speckle-aware SAR input pipeline did **not** help on this pre-filtered
+> SAR; and a label-aware cross-modal loss learns embeddings that agree on intact ({{xm.clean.intact:.2f}}) and disagree on
+> destroyed buildings ({{xm.clean.destroyed:.2f}}), a readable damage cue, without raising mIoU.
 
 ## 1. Problem and user
 
@@ -382,6 +387,56 @@ between the gated and ungated ensembles ({{gated_long_ens.corr:.3f}} vs {{two_br
 comes from a single ensemble each, so it is not a claim that the gate adds accuracy.
 The main tables above keep the single models, because those are the comparisons the study was designed for.
 
+### 5.7 Modality-specific representation: does treating SAR differently help?
+
+The models above give both sensors the same encoder and SAR a single normalised channel. To test whether a
+representation built for each sensor's physics helps, we trained three more variants of the full model
+(3 seeds each, same protocol): a different encoder for SAR (EfficientNet-B2), the speckle-aware SAR input
+pipeline of §4, and that pipeline plus the label-aware cross-modal loss. "Missed destroyed" is the number of
+destroyed buildings accepted as intact without a flag, summed over the six error-analysis conditions (§6).
+
+| Model (3 seeds each) | clean | corrupted mean | SAR missing | speckle L = 1 | optical missing | destroyed IoU | missed destroyed | val clean / corr. |
+|---|---|---|---|---|---|---|---|---|
+| Full model (ResNet-34 / ResNet-34, 1 SAR channel) | {{gated.clean:.3f}} ± {{gated.clean_std:.3f}} | {{gated.corr:.3f}} ± {{gated.corr_std:.3f}} | {{gated.cond.sar_missing:.3f}} | {{gated.cond.sar_speckle_L1:.3f}} | {{gated.cond.optical_missing:.3f}} | {{gated.iou.destroyed:.2f}} | {{eas.gated.missed_total:.0f}} | {{val.gated.clean:.3f}} / {{val.gated.corr:.3f}} |
+| Ungated, same augmentation | {{two_branch_aug.clean:.3f}} ± {{two_branch_aug.clean_std:.3f}} | {{two_branch_aug.corr:.3f}} ± {{two_branch_aug.corr_std:.3f}} | {{two_branch_aug.cond.sar_missing:.3f}} | {{two_branch_aug.cond.sar_speckle_L1:.3f}} | {{two_branch_aug.cond.optical_missing:.3f}} | {{two_branch_aug.iou.destroyed:.2f}} | {{eas.two_branch_aug.missed_total:.0f}} | {{val.two_branch_aug.clean:.3f}} / {{val.two_branch_aug.corr:.3f}} |
+| Full, SAR branch EfficientNet-B2 | {{gated_het.clean:.3f}} ± {{gated_het.clean_std:.3f}} | {{gated_het.corr:.3f}} ± {{gated_het.corr_std:.3f}} | {{gated_het.cond.sar_missing:.3f}} | {{gated_het.cond.sar_speckle_L1:.3f}} | {{gated_het.cond.optical_missing:.3f}} | {{gated_het.iou.destroyed:.2f}} | {{eas.gated_het.missed_total:.0f}} | {{val.gated_het.clean:.3f}} / {{val.gated_het.corr:.3f}} |
+| Ungated, SAR branch EfficientNet-B2 | {{two_branch_aug_het.clean:.3f}} ± {{two_branch_aug_het.clean_std:.3f}} | {{two_branch_aug_het.corr:.3f}} ± {{two_branch_aug_het.corr_std:.3f}} | {{two_branch_aug_het.cond.sar_missing:.3f}} | {{two_branch_aug_het.cond.sar_speckle_L1:.3f}} | {{two_branch_aug_het.cond.optical_missing:.3f}} | {{two_branch_aug_het.iou.destroyed:.2f}} | {{eas.two_branch_aug_het.missed_total:.0f}} | {{val.two_branch_aug_het.clean:.3f}} / {{val.two_branch_aug_het.corr:.3f}} |
+| Full, speckle-aware SAR input (5 channels) | {{gated_sar.clean:.3f}} ± {{gated_sar.clean_std:.3f}} | {{gated_sar.corr:.3f}} ± {{gated_sar.corr_std:.3f}} | {{gated_sar.cond.sar_missing:.3f}} | {{gated_sar.cond.sar_speckle_L1:.3f}} | {{gated_sar.cond.optical_missing:.3f}} | {{gated_sar.iou.destroyed:.2f}} | {{eas.gated_sar.missed_total:.0f}} | {{val.gated_sar.clean:.3f}} / {{val.gated_sar.corr:.3f}} |
+| Full, SAR input + cross-modal loss | {{gated_sar_xm.clean:.3f}} ± {{gated_sar_xm.clean_std:.3f}} | {{gated_sar_xm.corr:.3f}} ± {{gated_sar_xm.corr_std:.3f}} | {{gated_sar_xm.cond.sar_missing:.3f}} | {{gated_sar_xm.cond.sar_speckle_L1:.3f}} | {{gated_sar_xm.cond.optical_missing:.3f}} | {{gated_sar_xm.iou.destroyed:.2f}} | {{eas.gated_sar_xm.missed_total:.0f}} | {{val.gated_sar_xm.clean:.3f}} / {{val.gated_sar_xm.corr:.3f}} |
+
+**How processed is the SAR we receive?** We measured it on {{sardata.tiles}} training tiles. In 8 × 8 windows
+the coefficient of variation of the most homogeneous decile has a median of {{sardata.cv_lowest_decile_median:.2f}}
+({{sardata.cv_lowest_decile_median_per_tile:.2f}} per tile), well below the 0.52 of single-look amplitude; {{sardata.fraction_zero:.0%}}
+of the pixels are exactly 0 (no data or radar shadow) and almost none are saturated. The delivered 8-bit SAR
+is therefore already multi-looked or filtered, so part of what a speckle-aware pipeline is meant to do has been
+done before it reaches us.
+
+- **A SAR-specific encoder is cheaper and as accurate.** EfficientNet-B2 for SAR gives
+  {{gated_het.clean:.3f}} / {{gated_het.corr:.3f}} (gated) and {{two_branch_aug_het.clean:.3f}} / {{two_branch_aug_het.corr:.3f}} (ungated)
+  with {{bench.gated_het.params_M:.1f}} M instead of {{bench.gated.params_M:.1f}} M parameters, but {{bench.gated_het.ms_per_tile:.0f}} ms
+  instead of {{bench.gated.ms_per_tile:.0f}} ms per tile on a T4. The differences are within the seed spread, and on
+  validation neither variant beats the ResNet-34 models, so a validation-based choice would not switch.
+- **The speckle-aware input pipeline does not help; a negative result.** It lowers clean and corrupted mIoU
+  ({{gated_sar.clean:.3f}} / {{gated_sar.corr:.3f}}), most under speckle and missing optical, and it is also lower on
+  validation. Possible reasons are the pre-filtered input above (the hand-made channels repeat or
+  amplify what is left of the noise) and that the ImageNet-pretrained first layer is spread over five unfamiliar
+  channels. The physics argument for treating SAR differently stands, but on this data the network learns
+  what it needs from the single amplitude channel.
+- **The cross-modal loss learns what it was asked to, and recovers part of the loss.** With it the model
+  reaches {{gated_sar_xm.clean:.3f}} / {{gated_sar_xm.corr:.3f}}, better than the SAR pipeline alone but not better than the
+  full model. Its common embeddings agree where the scene is unchanged and disagree where it changed: mean
+  cosine similarity on clean test pixels is {{xm.clean.intact:.2f}} inside intact, {{xm.clean.damaged:.2f}} inside damaged and
+  {{xm.clean.destroyed:.2f}} inside destroyed footprints ({{xm.seeds}} seeds). Without SAR the destroyed value rises to
+  {{xm.sar_missing.destroyed:.2f}}: with no post-event evidence nothing looks changed. Cross-sensor *disagreement* is
+  thus a learned, readable damage cue, which neither CROMA- nor DeCUR-style "always agree" alignment would give;
+  we did not have time to feed it to the decoder or the doubt score.
+- **The two branches do learn different representations.** Linear CKA [12] between optical and SAR encoder
+  features at the same footprint pixels (val, seed 0) is {{cka.gated_s0.first:.2f}}–{{cka.gated_s0.deep:.2f}} from the
+  first to the deepest scale for the full model, while the same branch trained with two seeds reaches
+  {{cka_pairs.gated.optical.deep:.2f}} (optical) and {{cka_pairs.gated.sar.deep:.2f}} (SAR) at the deepest scale and above
+  {{cka_pairs.gated.sar.second:.2f}} at the second. Separate encoders are not two copies of one image model: each branch
+  learns features the other does not have, which is what the gate weighs.
+
 ## 6. Error analysis (I14)
 
 Test split, {{ea.n}} buildings; seed 0 for all six models, and seeds 0–2 for the three same-augmentation models. Threshold and
@@ -491,7 +546,9 @@ synthetic; real misregistration and real speckle differ. (5) The alignment signa
 (6) Footprints are taken from the reference labels, i.e. perfect; real OSM or cadastre footprints are
 incomplete and offset, and destroyed buildings may be missing from them, which would hide exactly the cases
 that matter. (7) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
-signals. (8) The building-level error analysis has three seeds only for the three same-augmentation models; the other models have one. (9) Reproducibility: data is downloaded at a pinned
+signals. (8) The building-level error analysis has three seeds for the same-augmentation models and the §5.7 variants; the other models have one.
+(9) The modality-specific variants of §5.7 were run at 5,000 iterations only, without tuning (window size,
+loss weight, margin); the learned cross-modal disagreement was measured but not yet used for prediction. (10) Reproducibility: data is downloaded at a pinned
 Hugging Face revision; GPU training is not bit-exact across hardware, so re-runs differ within the seed
 spread reported here. Configs, seeds and the git commit of every run are stored with its results.
 
@@ -505,7 +562,9 @@ each add about two points and combine (best system: {{gated_long_ens.clean:.3f}}
 abstention score that reads the quality signals makes the field-team list much better at catching destroyed
 buildings than the top probability. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing, no gain from the evidence gate
-target, the optical fallback or the building-level loss) are reported as such.
+target, the optical fallback, the building-level loss or the speckle-aware SAR input) are reported as such.
+The two sensors need different representations, as the CKA analysis shows, but on this already-filtered SAR
+the network learns them from the raw amplitude better than from our hand-made SAR features.
 
 **Success criteria (set before the final run).** S1 clean mIoU no more than 1 point below early fusion:
 met ({{gated.clean:.3f}} vs {{baseline.clean:.3f}}). S2 consistent advantage on the corrupted grid: met against

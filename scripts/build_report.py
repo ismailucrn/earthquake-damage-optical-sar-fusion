@@ -103,7 +103,7 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
     for name in ("baseline", "gated", "two_branch_aug", "gated_nosup", "gated_long", "two_branch_aug_long",
                  "gated_het", "two_branch_aug_het", "gated_sar", "gated_sar_xm"):
         vals = []
-        for dd in sorted(results.glob(f"final_{name}_s*")):
+        for dd in sorted(results.glob(f"final_{name}_s[0-9]*")):
             g = _load(dd / f"grid_{split}.json")
             if g:
                 vals.append(float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"])))
@@ -117,12 +117,12 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
     # representation analyses of the SAR-pipeline round
     ctx["sardata"] = _load(results / "sar_data_check.json") or {}
     rep_val = _load(results / "representation_val.json") or {}
-    ctx["cka"] = {k.removeprefix("final_"): {"scales": v, "mean": float(np.mean(v)), "deep": v[-1]}
+    ctx["cka"] = {k.removeprefix("final_"): {"scales": v, "mean": float(np.mean(v)), "deep": v[-1], "first": v[0], "second": v[1]}
                   for k, v in rep_val.get("opt_vs_sar", {}).items()}
     ctx["cka_pairs"] = {k.split(":")[0].removeprefix("final_").rsplit("_s", 1)[0]:
-                        {b: {"scales": v, "mean": float(np.mean(v)), "deep": v[-1]} for b, v in d.items()}
+                        {b: {"scales": v, "mean": float(np.mean(v)), "deep": v[-1], "first": v[0], "second": v[1]} for b, v in d.items()}
                         for k, d in rep_val.get("pairs", {}).items()}
-    xm = [_load(d / f"cross_modal_{split}.json") for d in sorted(results.glob("final_gated_sar_xm_s*"))]
+    xm = [_load(d / f"cross_modal_{split}.json") for d in sorted(results.glob("final_gated_sar_xm_s[0-9]*"))]
     xm = [x for x in xm if x]
     if xm:
         ctx["xm"] = {cond: {c: float(np.mean([x[cond][c] for x in xm if x[cond][c] is not None]))

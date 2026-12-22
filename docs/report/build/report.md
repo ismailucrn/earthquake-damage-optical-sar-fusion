@@ -22,6 +22,11 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > (0.458 / 0.441); combining both gives 0.475 / 0.459.
 > A learned abstention score that also reads the quality signals turns the destroyed-class AURC from worse than
 > random into clearly better (§6). A SAR-preserving gate target, an optical fallback and a building-level loss did not help (§5.6).
+> Treating SAR with its own representation (§5.7): the two branches learn clearly different features (CKA
+> 0.17 at the deepest scale vs 0.71 between seeds of one branch); a SAR-specific
+> encoder is smaller and as accurate; a speckle-aware SAR input pipeline did **not** help on this pre-filtered
+> SAR; and a label-aware cross-modal loss learns embeddings that agree on intact (0.88) and disagree on
+> destroyed buildings (0.27), a readable damage cue, without raising mIoU.
 
 ## 1. Problem and user
 
@@ -354,6 +359,10 @@ or conflicting optical tile can only be detected when there is an optical input 
 | SAR only | 24.4 | 40 | 563 | – |
 | Two-branch fixed 0.5 + aug | 45.7 | 60 | 805 | – |
 | **Full: gated + aug + gate supervision** | 45.8 | 64 | 862 | 4.1 % |
+| Full, SAR branch EfficientNet-B2 | 32.4 | 71 | 775 | 3.8 % |
+| Two-branch + aug, SAR branch EfficientNet-B2 | 32.4 | 68 | 728 | – |
+| Full, speckle-aware SAR input | 45.8 | 68 | 876 | 3.7 % |
+| Full, SAR input + cross-modal loss | 46.0 | 68 | 879 | 3.8 % |
 
 The full model costs about twice the parameters and more time and memory than early fusion, because of the
 second encoder; the gate itself is 4.1% of the time. At 64 ms per
@@ -386,6 +395,10 @@ footprint-averaged probabilities, the quantity every decision is made from; weig
 | Two-branch + aug, 15k + building loss | 1 | 0.457 | 0.440 | 0.382 | 0.437 | 0.017 | 0.660 | 0.77 | 0.16 / 0.28 | 271 |
 | Full, 15k, 3-seed ensemble | 3 combined | 0.475 | 0.459 | 0.393 | 0.448 | 0.013 | 0.749 | 0.83 | 0.19 / 0.29 | 273 |
 | Two-branch + aug, 15k, 3-seed ensemble | 3 combined | 0.468 | 0.454 | 0.383 | 0.429 | 0.014 | 0.829 | 0.80 | 0.16 / 0.30 | 296 |
+| Full, SAR branch EfficientNet-B2 | 3 | 0.443 | 0.421 | 0.364 | 0.409 | 0.031 | 0.765 | 0.78 | 0.16 / 0.27 | 332 |
+| Two-branch + aug, SAR branch EfficientNet-B2 | 3 | 0.445 | 0.432 | 0.362 | 0.394 | 0.033 | 0.703 | 0.73 | 0.14 / 0.29 | 364 |
+| Full, speckle-aware SAR input | 3 | 0.431 | 0.405 | 0.372 | 0.378 | 0.027 | 0.786 | 0.73 | 0.13 / 0.25 | 336 |
+| Full, SAR input + cross-modal loss | 3 | 0.435 | 0.412 | 0.373 | 0.381 | 0.024 | 0.804 | 0.73 | 0.15 / 0.25 | 355 |
 
 The last column is the number of destroyed buildings accepted as intact without a flag, summed over the six
 error-analysis conditions (mean over seeds where there are three).
@@ -439,6 +452,56 @@ between the gated and ungated ensembles (0.459 vs 0.454 on test) is small and
 comes from a single ensemble each, so it is not a claim that the gate adds accuracy.
 The main tables above keep the single models, because those are the comparisons the study was designed for.
 
+### 5.7 Modality-specific representation: does treating SAR differently help?
+
+The models above give both sensors the same encoder and SAR a single normalised channel. To test whether a
+representation built for each sensor's physics helps, we trained three more variants of the full model
+(3 seeds each, same protocol): a different encoder for SAR (EfficientNet-B2), the speckle-aware SAR input
+pipeline of §4, and that pipeline plus the label-aware cross-modal loss. "Missed destroyed" is the number of
+destroyed buildings accepted as intact without a flag, summed over the six error-analysis conditions (§6).
+
+| Model (3 seeds each) | clean | corrupted mean | SAR missing | speckle L = 1 | optical missing | destroyed IoU | missed destroyed | val clean / corr. |
+|---|---|---|---|---|---|---|---|---|
+| Full model (ResNet-34 / ResNet-34, 1 SAR channel) | 0.441 ± 0.008 | 0.422 ± 0.004 | 0.370 | 0.394 | 0.399 | 0.26 | 337 | 0.453 / 0.433 |
+| Ungated, same augmentation | 0.441 ± 0.007 | 0.423 ± 0.004 | 0.377 | 0.414 | 0.394 | 0.27 | 352 | 0.449 / 0.434 |
+| Full, SAR branch EfficientNet-B2 | 0.443 ± 0.002 | 0.421 ± 0.005 | 0.364 | 0.409 | 0.407 | 0.27 | 332 | 0.449 / 0.427 |
+| Ungated, SAR branch EfficientNet-B2 | 0.445 ± 0.011 | 0.432 ± 0.007 | 0.362 | 0.394 | 0.426 | 0.29 | 364 | 0.439 / 0.433 |
+| Full, speckle-aware SAR input (5 channels) | 0.431 ± 0.005 | 0.405 ± 0.008 | 0.372 | 0.378 | 0.365 | 0.25 | 336 | 0.448 / 0.417 |
+| Full, SAR input + cross-modal loss | 0.435 ± 0.008 | 0.412 ± 0.003 | 0.373 | 0.381 | 0.370 | 0.25 | 355 | 0.444 / 0.422 |
+
+**How processed is the SAR we receive?** We measured it on 40 training tiles. In 8 × 8 windows
+the coefficient of variation of the most homogeneous decile has a median of 0.26
+(0.36 per tile), well below the 0.52 of single-look amplitude; 11%
+of the pixels are exactly 0 (no data or radar shadow) and almost none are saturated. The delivered 8-bit SAR
+is therefore already multi-looked or filtered, so part of what a speckle-aware pipeline is meant to do has been
+done before it reaches us.
+
+- **A SAR-specific encoder is cheaper and as accurate.** EfficientNet-B2 for SAR gives
+  0.443 / 0.421 (gated) and 0.445 / 0.432 (ungated)
+  with 32.4 M instead of 45.8 M parameters, but 71 ms
+  instead of 64 ms per tile on a T4. The differences are within the seed spread, and on
+  validation neither variant beats the ResNet-34 models, so a validation-based choice would not switch.
+- **The speckle-aware input pipeline does not help; a negative result.** It lowers clean and corrupted mIoU
+  (0.431 / 0.405), most under speckle and missing optical, and it is also lower on
+  validation. Possible reasons are the pre-filtered input above (the hand-made channels repeat or
+  amplify what is left of the noise) and that the ImageNet-pretrained first layer is spread over five unfamiliar
+  channels. The physics argument for treating SAR differently stands, but on this data the network learns
+  what it needs from the single amplitude channel.
+- **The cross-modal loss learns what it was asked to, and recovers part of the loss.** With it the model
+  reaches 0.435 / 0.412, better than the SAR pipeline alone but not better than the
+  full model. Its common embeddings agree where the scene is unchanged and disagree where it changed: mean
+  cosine similarity on clean test pixels is 0.88 inside intact, 0.51 inside damaged and
+  0.27 inside destroyed footprints (3 seeds). Without SAR the destroyed value rises to
+  0.65: with no post-event evidence nothing looks changed. Cross-sensor *disagreement* is
+  thus a learned, readable damage cue, which neither CROMA- nor DeCUR-style "always agree" alignment would give;
+  we did not have time to feed it to the decoder or the doubt score.
+- **The two branches do learn different representations.** Linear CKA [12] between optical and SAR encoder
+  features at the same footprint pixels (val, seed 0) is 0.02–0.17 from the
+  first to the deepest scale for the full model, while the same branch trained with two seeds reaches
+  0.67 (optical) and 0.71 (SAR) at the deepest scale and above
+  0.94 at the second. Separate encoders are not two copies of one image model: each branch
+  learns features the other does not have, which is what the gate weighs.
+
 ## 6. Error analysis (I14)
 
 Test split, 14229 buildings; seed 0 for all six models, and seeds 0–2 for the three same-augmentation models. Threshold and
@@ -477,6 +540,10 @@ two-branch model were analysed on all three seeds (mean ± SD over seeds; mean c
 | Gated + aug, no gate sup. (3) | 48 ± 5 (0.85) | 51 ± 3 (0.85) | 56 ± 8 (0.80) | 49 ± 11 (0.81) | 46 ± 7 (0.82) | 83 ± 5 (0.81) | 333 ± 11 |
 | Two-branch fixed 0.5 + aug (3) | 46 ± 2 (0.84) | 50 ± 4 (0.84) | 60 ± 11 (0.83) | 49 ± 16 (0.77) | 57 ± 11 (0.80) | 89 ± 17 (0.81) | 352 ± 22 |
 | Full, evidence gate target (3) | 48 ± 3 (0.84) | 49 ± 4 (0.84) | 63 ± 4 (0.83) | 54 ± 1 (0.81) | 52 ± 4 (0.80) | 80 ± 4 (0.77) | 347 ± 12 |
+| Full, SAR branch EfficientNet-B2 (3) | 42 ± 3 (0.83) | 44 ± 1 (0.83) | 82 ± 21 (0.86) | 40 ± 8 (0.79) | 39 ± 9 (0.80) | 85 ± 18 (0.80) | 332 ± 17 |
+| Two-branch + aug, SAR EfficientNet-B2 (3) | 48 ± 1 (0.83) | 47 ± 1 (0.83) | 84 ± 34 (0.86) | 50 ± 6 (0.82) | 46 ± 5 (0.81) | 91 ± 13 (0.81) | 364 ± 36 |
+| Full, speckle-aware SAR input (3) | 50 ± 2 (0.83) | 46 ± 2 (0.83) | 63 ± 22 (0.78) | 42 ± 11 (0.67) | 41 ± 11 (0.69) | 95 ± 9 (0.84) | 336 ± 25 |
+| Full, SAR input + cross-modal loss (3) | 53 ± 2 (0.84) | 50 ± 6 (0.84) | 67 ± 21 (0.80) | 48 ± 10 (0.76) | 44 ± 11 (0.75) | 93 ± 9 (0.83) | 355 ± 32 |
 
 Summed over the six conditions the full model accepts 337 ± 29
 destroyed buildings as intact (seeds 332 / 305 / 375), the ungated two-branch model
@@ -570,6 +637,15 @@ Evaluated once on test, summed or averaged over all 15 conditions:
 | Full, 15k, 3-seed ensemble (1) | top probability | 0.83 | 666 | 0.776 (0.718) | 0.80 |
 |  | doubt (val threshold) | 0.79 | 516 | 0.319 | 0.72 |
 |  | doubt (same coverage) | 0.83 | 633 | 0.319 | 0.72 |
+| Full, SAR branch EfficientNet-B2 (3) | top probability | 0.82 | 700 | 0.768 (0.639) | 0.74 |
+|  | doubt (val threshold) | 0.78 | 489 | 0.302 | 0.52 |
+|  | doubt (same coverage) | 0.82 | 569 | 0.302 | 0.52 |
+| Full, speckle-aware SAR input (3) | top probability | 0.79 | 756 | 0.776 (0.641) | 0.69 |
+|  | doubt (val threshold) | 0.76 | 576 | 0.321 | 0.54 |
+|  | doubt (same coverage) | 0.79 | 647 | 0.321 | 0.54 |
+| Full, SAR input + cross-modal loss (3) | top probability | 0.82 | 813 | 0.790 (0.620) | 0.71 |
+|  | doubt (val threshold) | 0.78 | 561 | 0.315 | 0.56 |
+|  | doubt (same coverage) | 0.82 | 645 | 0.315 | 0.56 |
 
 At the **same coverage** the doubt score accepts fewer destroyed buildings as intact in every seed and model we
 analysed (651 vs 759 for the
@@ -593,7 +669,9 @@ synthetic; real misregistration and real speckle differ. (5) The alignment signa
 (6) Footprints are taken from the reference labels, i.e. perfect; real OSM or cadastre footprints are
 incomplete and offset, and destroyed buildings may be missing from them, which would hide exactly the cases
 that matter. (7) Gate supervision uses the known injected corruption; in deployment this only acts through the learned
-signals. (8) The building-level error analysis has three seeds only for the three same-augmentation models; the other models have one. (9) Reproducibility: data is downloaded at a pinned
+signals. (8) The building-level error analysis has three seeds for the same-augmentation models and the §5.7 variants; the other models have one.
+(9) The modality-specific variants of §5.7 were run at 5,000 iterations only, without tuning (window size,
+loss weight, margin); the learned cross-modal disagreement was measured but not yet used for prediction. (10) Reproducibility: data is downloaded at a pinned
 Hugging Face revision; GPU training is not bit-exact across hardware, so re-runs differ within the seed
 spread reported here. Configs, seeds and the git commit of every run are stored with its results.
 
@@ -607,7 +685,9 @@ each add about two points and combine (best system: 0.475 / 0.459); a learned
 abstention score that reads the quality signals makes the field-team list much better at catching destroyed
 buildings than the top probability. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing, no gain from the evidence gate
-target, the optical fallback or the building-level loss) are reported as such.
+target, the optical fallback, the building-level loss or the speckle-aware SAR input) are reported as such.
+The two sensors need different representations, as the CKA analysis shows, but on this already-filtered SAR
+the network learns them from the raw amplitude better than from our hand-made SAR features.
 
 **Success criteria (set before the final run).** S1 clean mIoU no more than 1 point below early fusion:
 met (0.441 vs 0.440). S2 consistent advantage on the corrupted grid: met against

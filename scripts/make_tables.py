@@ -53,7 +53,7 @@ def collect(results: Path, split: str, seed: int | None, prefix: str = "", order
     """One entry per model; with seed=None, metrics are averaged over all seeds found."""
     runs = {}
     for name in order or ORDER:
-        pattern = f"{prefix}{name}_s{seed}" if seed is not None else f"{prefix}{name}_s*"
+        pattern = f"{prefix}{name}_s{seed}" if seed is not None else f"{prefix}{name}_s[0-9]*"
         dirs = sorted(d for d in results.glob(pattern) if (d / f"grid_{split}.json").exists())
         if not dirs:
             continue
