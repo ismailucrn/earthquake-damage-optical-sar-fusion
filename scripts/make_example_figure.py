@@ -1,7 +1,7 @@
 """Qualitative figure for the report: optical, SAR, ground truth and prediction (with field-team buildings)
 for a few tiles and input conditions, using the demo's model and calibration.
 
-    python scripts/make_example_figure.py --run demo/final_gated_s0 --tiles demo/examples --cache-dir demo \\
+    python scripts/make_example_figure.py --run demo/final_gated_het_s0 --tiles demo/examples --cache-dir demo \\
         --rows turkey-earthquake_00000224:clean turkey-earthquake_00000224:sar_speckle:1 \\
                turkey-earthquake_00000918:clean turkey-earthquake_00000918:sar_speckle:1 \\
         --out docs/report/figures/examples.png

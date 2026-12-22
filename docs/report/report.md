@@ -534,11 +534,14 @@ an optical-only fallback would help.
 the field-team buildings with reasons, the gate weights and the block order. It ships with four test tiles:
 one *typical* tile, chosen before looking at the model's output as the tile with the median number of destroyed
 buildings among test tiles that contain any (most test tiles contain none), and the three test tiles with the
-most destroyed buildings. On the typical tile the clean model sends most of its few destroyed buildings to the
-field team, but under strong speckle it misses most of them without a flag — an honest picture of the
-limits in §5.2. On the strongest example the model drops its *destroyed* predictions under speckle and sends
-those buildings to the field team while the gate moves to optical. A failure case is kept: a dense collapsed
-block where many destroyed buildings are called *damaged* with high confidence. The backup recording
+most destroyed buildings. On the typical tile (4 destroyed buildings) the model finds none of them directly; it sends two to the field
+team and two pass without a flag, clean and under strong speckle alike — an honest picture of the limits in
+§5.2. On the strongest example (13 destroyed) it finds 7 directly and flags 6 on clean data; under speckle it
+drops its *destroyed* predictions and sends all 13 to the field team while the gate moves towards optical
+(w<sub>opt</sub> ≈ 0.7). A failure case is kept: a dense collapsed block (28 destroyed) where none is found
+directly, 7 are called *damaged* and 21 go to the field team. With SAR missing the demo shows another limit: the
+model still calls most buildings on the tile *intact* and flags only a minority, which is too optimistic when there
+is no damage evidence at all. These counts are from three tiles and one seed and only illustrate §5–6. The backup recording
 follows the same order (typical, strong example, failure).
 
 ![Demo tiles (test split, full model, crops of 512 px). Rows 1–2: typical tile, clean and strong speckle. Rows 3–4: strong example, clean and strong speckle. Row 5: failure case. Blue = sent to a field team. Counts under each prediction are for the whole tile. Imagery: BRIGHT (optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0).](figures/examples.jpg){width=70%}

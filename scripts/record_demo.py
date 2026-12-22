@@ -1,6 +1,6 @@
 """Record a backup video of the running Gradio demo (headless browser, no screen capture needed).
 
-    python app/demo.py --run demo/final_gated_s0 --tiles demo/examples --cache-dir demo &   # start the demo
+    python app/demo.py --run demo/final_gated_het_s0 --tiles demo/examples --cache-dir demo &   # start the demo
     pip install playwright && python -m playwright install chromium
     python scripts/record_demo.py --tile turkey-earthquake_00000918 --out demo/demo_backup.webm
 

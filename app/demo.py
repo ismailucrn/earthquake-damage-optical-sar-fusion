@@ -2,7 +2,7 @@
 the model sends to a field team (with a reason) plus the block visiting order.
 
     pip install gradio
-    python app/demo.py --run results/final_gated_s0 --tiles app/examples --cache-dir data/cache
+    python app/demo.py --run results/final_gated_het_s0 --tiles app/examples --cache-dir data/cache
 
 ``--tiles`` holds cached tiles (<id>.npz with pre/post/label, as written by
 scripts/prepare_cache.py). Calibration (temperature, abstention threshold, reason

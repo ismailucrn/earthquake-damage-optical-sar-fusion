@@ -4,7 +4,8 @@ YZM5110 Multimodal Learning, Practical Project (Ismail Uçuran, December 2026).
 
 Building damage after the February 2023 earthquakes in Türkiye, from a **pre-event optical** image and a
 **post-event SAR** image (BRIGHT dataset, Türkiye subset), with building footprints known. A two-branch UNet
-fuses the two encoders with per-tile weights from a small **reliability gate** (alignment, speckle and
+gives each sensor its own encoder (ResNet-34 for optical, EfficientNet-B2 for SAR; main config
+`configs/final/gated_het.yaml`, runs `results/final_gated_het_s*`) and fuses them with per-tile weights from a small **reliability gate** (alignment, speckle and
 missing-input signals). Temperature-scaled building probabilities decide which buildings to **send to a field
 team**, each with a reason ("SAR missing", "high speckle", "optical conflict", ...), and blocks are ranked for
 a search-and-rescue coordinator.
@@ -21,7 +22,10 @@ the gate. With weak supervision the gate learns to trust optical when SAR is mis
 missing, which makes the abstention reasons possible. Calibration holds under corruption, and flagging the
 least confident 20 % of buildings catches most of the destroyed buildings the model gets wrong. Negative
 results are reported in the report: no accuracy gain from the gate, a failed destroyed-class AURC criterion,
-worse than optical-only when SAR is missing, and an alignment signal that does not detect shifts.
+worse than optical-only when SAR is missing, and an alignment signal that does not detect shifts. A
+speckle-aware SAR input pipeline and a label-aware cross-modal loss were also tried (report §5.7); the first did
+not help on BRIGHT's pre-filtered SAR, the second learns a readable cross-sensor disagreement cue for damage.
+The earlier ResNet-34/ResNet-34 runs (`results/final_gated_s*`) are reported as the "R34 SAR" variant.
 
 ## Layout
 
@@ -53,7 +57,7 @@ python scripts/prepare_cache.py --raw data/raw --cache data/cache --splits data/
 
 # one run: train -> corruption grid on val and test -> calibration/abstention
 python scripts/run_queue.py --configs final/gated@0 --cache data/cache --results results --grid-split val test
-python scripts/error_analysis.py --run results/final_gated_s0 --split test --cache-dir data/cache
+python scripts/error_analysis.py --run results/final_gated_het_s0 --split test --cache-dir data/cache
 python scripts/make_tables.py --final --split test
 python scripts/make_figures.py --final --split test
 python scripts/build_report.py --pdf
@@ -98,7 +102,7 @@ each one writes (`small_example/run_gated/`).
 
 ```bash
 pip install -r requirements-demo.txt
-python app/demo.py --run demo/final_gated_s0 --tiles demo/examples --cache-dir demo --device mps
+python app/demo.py --run demo/final_gated_het_s0 --tiles demo/examples --cache-dir demo --device mps
 ```
 
 `demo/` holds the trained checkpoint, its calibration and three example tiles, produced by the post-final

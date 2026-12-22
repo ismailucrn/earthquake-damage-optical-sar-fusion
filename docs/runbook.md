@@ -45,4 +45,4 @@ Aynı komut tekrar çalıştırılırsa eğitim `last.pt`'den devam eder (Kaggle
 2. Çıktılar: `post_final_small.zip` (json + png → `results/` ve `docs/report/figures/`), `demo_assets.zip`
    (gated checkpoint + kalibrasyon + 3 test karosu; **checkpoint ve karolar git'e girmez**).
 3. Demo (Mac): `pip install -r requirements-demo.txt` sonra
-   `.venv/bin/python app/demo.py --run demo/final_gated_s0 --tiles demo/examples --cache-dir demo --device mps`
+   `.venv/bin/python app/demo.py --run demo/final_gated_het_s0 --tiles demo/examples --cache-dir demo --device mps`
