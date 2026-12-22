@@ -1,0 +1,42 @@
+[
+  {
+    "model": "final/gated",
+    "params_M": 45.758837,
+    "ms_per_tile": 63.07009800002561,
+    "size": 1024,
+    "device": "cuda",
+    "amp": true,
+    "peak_mem_MB": 859.162109375,
+    "gate_ms": 2.5697360500089417,
+    "gate_share": 0.04074412647983991
+  },
+  {
+    "model": "final/two_branch_aug",
+    "params_M": 45.721331,
+    "ms_per_tile": 59.79638375001741,
+    "size": 1024,
+    "device": "cuda",
+    "amp": true,
+    "peak_mem_MB": 812.568359375
+  },
+  {
+    "model": "final/gated_het",
+    "params_M": 32.400727,
+    "ms_per_tile": 71.13287000001947,
+    "size": 1024,
+    "device": "cuda",
+    "amp": true,
+    "peak_mem_MB": 775.0810546875,
+    "gate_ms": 2.7168010999957914,
+    "gate_share": 0.03819332890680564
+  },
+  {
+    "model": "final/two_branch_aug_het",
+    "params_M": 32.363221,
+    "ms_per_tile": 67.58396220002396,
+    "size": 1024,
+    "device": "cuda",
+    "amp": true,
+    "peak_mem_MB": 727.8623046875
+  }
+]
