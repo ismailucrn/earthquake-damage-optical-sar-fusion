@@ -1,0 +1,811 @@
+{
+  "temperature": 0.8404643323946105,
+  "confidence_threshold": 0.9044266179287943,
+  "target_coverage": 0.8,
+  "reason_thresholds": {
+    "shift_max": 1.4142135381698608,
+    "ncc0_min": -0.015786881279200304,
+    "peak_min": 0.01933228122070432,
+    "log_enl_min": 0.8244649022817612,
+    "q": 0.05
+  },
+  "categories": [
+    "correct",
+    "missed_destroyed",
+    "missed_damaged",
+    "severity_confusion",
+    "false_alarm"
+  ],
+  "reasons": [
+    "sar_missing",
+    "optical_missing",
+    "misalignment",
+    "high_speckle",
+    "optical_conflict",
+    "model_uncertain"
+  ],
+  "fitted_on": "val/clean",
+  "split": "test",
+  "conditions": {
+    "clean": {
+      "n_buildings": 14229,
+      "coverage": 0.847775669407548,
+      "accuracy_accepted": 0.986238912376689,
+      "errors": {
+        "accepted": {
+          "correct": 11897,
+          "missed_destroyed": 43,
+          "missed_damaged": 123,
+          "severity_confusion": 0,
+          "false_alarm": 0
+        },
+        "abstained": {
+          "correct": 1597,
+          "missed_destroyed": 78,
+          "missed_damaged": 154,
+          "severity_confusion": 106,
+          "false_alarm": 231
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 0,
+        "optical_missing": 0,
+        "misalignment": 0,
+        "high_speckle": 6,
+        "optical_conflict": 196,
+        "model_uncertain": 1964
+      },
+      "expected_reason": "model_uncertain",
+      "reason_agreement": 0.9067405355493998,
+      "w_opt_mean": 0.47016122937202454,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.4827586206896552,
+        "destroyed_in_top10pct_blocks": 0.7049808429118773,
+        "destroyed_in_top20pct_blocks": 0.8352490421455939,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 3,
+            "block_x": 2,
+            "score": 29775.07752449639,
+            "expected_destroyed": 5.342235386545721,
+            "n_buildings": 7,
+            "true_destroyed": 7
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 25947.25111427919,
+            "expected_destroyed": 2.0481112903327308,
+            "n_buildings": 3,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 24937.46900326215,
+            "expected_destroyed": 0.6849635785223213,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000590",
+            "block_y": 0,
+            "block_x": 0,
+            "score": 23830.084982493605,
+            "expected_destroyed": 1.3589977324399143,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 22188.841876875922,
+            "expected_destroyed": 1.551526987415849,
+            "n_buildings": 2,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 20232.54610849346,
+            "expected_destroyed": 1.8231943553363559,
+            "n_buildings": 2,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 19797.775856777844,
+            "expected_destroyed": 4.685921950293888,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 2,
+            "block_x": 2,
+            "score": 17314.079603770133,
+            "expected_destroyed": 3.8595204692751595,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 16169.80514442596,
+            "expected_destroyed": 2.332872348766486,
+            "n_buildings": 6,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 1,
+            "score": 15677.308559880365,
+            "expected_destroyed": 3.29302264895397,
+            "n_buildings": 5,
+            "true_destroyed": 2
+          }
+        ]
+      }
+    },
+    "sar_shift_8": {
+      "n_buildings": 14229,
+      "coverage": 0.8452456251317731,
+      "accuracy_accepted": 0.9862808680468945,
+      "errors": {
+        "accepted": {
+          "correct": 11862,
+          "missed_destroyed": 43,
+          "missed_damaged": 122,
+          "severity_confusion": 0,
+          "false_alarm": 0
+        },
+        "abstained": {
+          "correct": 1648,
+          "missed_destroyed": 81,
+          "missed_damaged": 153,
+          "severity_confusion": 102,
+          "false_alarm": 218
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 0,
+        "optical_missing": 0,
+        "misalignment": 0,
+        "high_speckle": 6,
+        "optical_conflict": 192,
+        "model_uncertain": 2004
+      },
+      "expected_reason": "misalignment",
+      "reason_agreement": 0.0,
+      "w_opt_mean": 0.4767436981201172,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.4789272030651341,
+        "destroyed_in_top10pct_blocks": 0.7049808429118773,
+        "destroyed_in_top20pct_blocks": 0.8390804597701149,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 3,
+            "block_x": 2,
+            "score": 29662.354953354014,
+            "expected_destroyed": 5.347393632855639,
+            "n_buildings": 7,
+            "true_destroyed": 7
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 26497.49184707694,
+            "expected_destroyed": 2.0900179892846764,
+            "n_buildings": 3,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 26155.150870696285,
+            "expected_destroyed": 0.7184099450846344,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000590",
+            "block_y": 0,
+            "block_x": 0,
+            "score": 22988.165737815718,
+            "expected_destroyed": 1.243147311025227,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 22052.25980023636,
+            "expected_destroyed": 1.5389596951827356,
+            "n_buildings": 2,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 20722.194882272706,
+            "expected_destroyed": 4.946875196243089,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 20152.45244184974,
+            "expected_destroyed": 1.8156169469721863,
+            "n_buildings": 2,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 18377.547696105616,
+            "expected_destroyed": 2.695247026610357,
+            "n_buildings": 6,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 2,
+            "block_x": 2,
+            "score": 15829.962881831687,
+            "expected_destroyed": 3.4606509233187617,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 1,
+            "score": 15815.894652281013,
+            "expected_destroyed": 3.318527667192691,
+            "n_buildings": 5,
+            "true_destroyed": 2
+          }
+        ]
+      }
+    },
+    "sar_speckle_L1": {
+      "n_buildings": 14229,
+      "coverage": 0.8050460327500175,
+      "accuracy_accepted": 0.9862941946748145,
+      "errors": {
+        "accepted": {
+          "correct": 11298,
+          "missed_destroyed": 42,
+          "missed_damaged": 115,
+          "severity_confusion": 0,
+          "false_alarm": 0
+        },
+        "abstained": {
+          "correct": 2154,
+          "missed_destroyed": 108,
+          "missed_damaged": 175,
+          "severity_confusion": 80,
+          "false_alarm": 257
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 0,
+        "optical_missing": 0,
+        "misalignment": 0,
+        "high_speckle": 2774,
+        "optical_conflict": 0,
+        "model_uncertain": 0
+      },
+      "expected_reason": "high_speckle",
+      "reason_agreement": 1.0,
+      "w_opt_mean": 0.6315015554428101,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.4674329501915709,
+        "destroyed_in_top10pct_blocks": 0.6551724137931034,
+        "destroyed_in_top20pct_blocks": 0.7931034482758621,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 25062.16964141799,
+            "expected_destroyed": 0.6883887615408573,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 21540.435666782578,
+            "expected_destroyed": 1.6813507232497733,
+            "n_buildings": 3,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 3,
+            "block_x": 2,
+            "score": 20135.688752110633,
+            "expected_destroyed": 3.5470538346988176,
+            "n_buildings": 7,
+            "true_destroyed": 7
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 18644.17733633928,
+            "expected_destroyed": 1.286325007052484,
+            "n_buildings": 2,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001055",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 17930.001960546797,
+            "expected_destroyed": 0.346728715821904,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 16249.956166659362,
+            "expected_destroyed": 1.4578234465008464,
+            "n_buildings": 2,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 15480.094695642592,
+            "expected_destroyed": 2.315204083821733,
+            "n_buildings": 6,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001055",
+            "block_y": 3,
+            "block_x": 3,
+            "score": 15384.643724252735,
+            "expected_destroyed": 0.18949676038946484,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000500",
+            "block_y": 1,
+            "block_x": 3,
+            "score": 15299.650774481484,
+            "expected_destroyed": 0.20059466763730224,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000590",
+            "block_y": 0,
+            "block_x": 0,
+            "score": 15212.758072761295,
+            "expected_destroyed": 0.8340475393710503,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          }
+        ]
+      }
+    },
+    "optical_missing": {
+      "n_buildings": 14229,
+      "coverage": 0.7975964579380139,
+      "accuracy_accepted": 0.9859018415719447,
+      "errors": {
+        "accepted": {
+          "correct": 11189,
+          "missed_destroyed": 34,
+          "missed_damaged": 119,
+          "severity_confusion": 5,
+          "false_alarm": 2
+        },
+        "abstained": {
+          "correct": 2300,
+          "missed_destroyed": 109,
+          "missed_damaged": 185,
+          "severity_confusion": 71,
+          "false_alarm": 215
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 0,
+        "optical_missing": 2880,
+        "misalignment": 0,
+        "high_speckle": 0,
+        "optical_conflict": 0,
+        "model_uncertain": 0
+      },
+      "expected_reason": "optical_missing",
+      "reason_agreement": 1.0,
+      "w_opt_mean": 0.04368897154927254,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.39846743295019155,
+        "destroyed_in_top10pct_blocks": 0.632183908045977,
+        "destroyed_in_top20pct_blocks": 0.8314176245210728,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00000590",
+            "block_y": 0,
+            "block_x": 0,
+            "score": 44119.216425909544,
+            "expected_destroyed": 2.444704892679468,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 3,
+            "block_x": 2,
+            "score": 32775.00348785167,
+            "expected_destroyed": 5.852788805119808,
+            "n_buildings": 7,
+            "true_destroyed": 7
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 27523.880506851798,
+            "expected_destroyed": 2.187563061652225,
+            "n_buildings": 3,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001065",
+            "block_y": 3,
+            "block_x": 0,
+            "score": 26507.404196035397,
+            "expected_destroyed": 1.4160723893112461,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 24507.112687407505,
+            "expected_destroyed": 1.7081050645572782,
+            "n_buildings": 2,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 22097.457787970343,
+            "expected_destroyed": 0.6069562937888412,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 21310.50003049851,
+            "expected_destroyed": 1.9216512769199503,
+            "n_buildings": 2,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001074",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 20631.531326676784,
+            "expected_destroyed": 1.5715962005934117,
+            "n_buildings": 4,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 2,
+            "block_x": 2,
+            "score": 20007.528473305174,
+            "expected_destroyed": 4.523946436563104,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00001055",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 19492.22542725834,
+            "expected_destroyed": 0.3187418724120421,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          }
+        ]
+      }
+    },
+    "optical_swap": {
+      "n_buildings": 14229,
+      "coverage": 0.7909199522102748,
+      "accuracy_accepted": 0.9865825484272259,
+      "errors": {
+        "accepted": {
+          "correct": 11103,
+          "missed_destroyed": 33,
+          "missed_damaged": 112,
+          "severity_confusion": 4,
+          "false_alarm": 2
+        },
+        "abstained": {
+          "correct": 2388,
+          "missed_destroyed": 109,
+          "missed_damaged": 189,
+          "severity_confusion": 73,
+          "false_alarm": 216
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 0,
+        "optical_missing": 0,
+        "misalignment": 0,
+        "high_speckle": 9,
+        "optical_conflict": 2019,
+        "model_uncertain": 947
+      },
+      "expected_reason": "optical_conflict",
+      "reason_agreement": 0.6786554621848739,
+      "w_opt_mean": 0.06781373172998428,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.3831417624521073,
+        "destroyed_in_top10pct_blocks": 0.6168582375478927,
+        "destroyed_in_top20pct_blocks": 0.8352490421455939,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00000590",
+            "block_y": 0,
+            "block_x": 0,
+            "score": 44580.07737384256,
+            "expected_destroyed": 2.4781157073280533,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 3,
+            "block_x": 2,
+            "score": 31702.277523543,
+            "expected_destroyed": 5.64568595837512,
+            "n_buildings": 7,
+            "true_destroyed": 7
+          },
+          {
+            "tile": "turkey-earthquake_00001065",
+            "block_y": 3,
+            "block_x": 0,
+            "score": 29610.587207867695,
+            "expected_destroyed": 1.5312723555780017,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 27641.016703338566,
+            "expected_destroyed": 2.199097865912491,
+            "n_buildings": 3,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 24797.117324186842,
+            "expected_destroyed": 1.7287331037717655,
+            "n_buildings": 2,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001074",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 22382.340747897644,
+            "expected_destroyed": 1.737581296189853,
+            "n_buildings": 4,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 21781.067766581302,
+            "expected_destroyed": 0.5982659314577224,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000441",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 21319.478162393818,
+            "expected_destroyed": 1.922591983201944,
+            "n_buildings": 2,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001055",
+            "block_y": 0,
+            "block_x": 1,
+            "score": 20051.569879220075,
+            "expected_destroyed": 0.33509095366296926,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000918",
+            "block_y": 2,
+            "block_x": 2,
+            "score": 19402.49848804371,
+            "expected_destroyed": 4.379435093505561,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          }
+        ]
+      }
+    },
+    "sar_missing": {
+      "n_buildings": 14229,
+      "coverage": 0.8136903506922483,
+      "accuracy_accepted": 0.9799619968906547,
+      "errors": {
+        "accepted": {
+          "correct": 11346,
+          "missed_destroyed": 78,
+          "missed_damaged": 154,
+          "severity_confusion": 0,
+          "false_alarm": 0
+        },
+        "abstained": {
+          "correct": 1982,
+          "missed_destroyed": 109,
+          "missed_damaged": 152,
+          "severity_confusion": 74,
+          "false_alarm": 334
+        }
+      },
+      "reasons_abstained": {
+        "sar_missing": 2651,
+        "optical_missing": 0,
+        "misalignment": 0,
+        "high_speckle": 0,
+        "optical_conflict": 0,
+        "model_uncertain": 0
+      },
+      "expected_reason": "sar_missing",
+      "reason_agreement": 1.0,
+      "w_opt_mean": 0.9200273156166077,
+      "blocks": {
+        "n_blocks": 2803,
+        "destroyed_in_top5pct_blocks": 0.36398467432950193,
+        "destroyed_in_top10pct_blocks": 0.5287356321839081,
+        "destroyed_in_top20pct_blocks": 0.6704980842911877,
+        "top10": [
+          {
+            "tile": "turkey-earthquake_00001092",
+            "block_y": 3,
+            "block_x": 0,
+            "score": 26870.26720073181,
+            "expected_destroyed": 2.95183817162063,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 21314.67987905357,
+            "expected_destroyed": 5.310861773768896,
+            "n_buildings": 11,
+            "true_destroyed": 3
+          },
+          {
+            "tile": "turkey-earthquake_00000477",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 20048.528630346005,
+            "expected_destroyed": 0.5506778539936278,
+            "n_buildings": 1,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 1,
+            "block_x": 2,
+            "score": 17127.301402619698,
+            "expected_destroyed": 2.7770076562189616,
+            "n_buildings": 6,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001070",
+            "block_y": 1,
+            "block_x": 0,
+            "score": 16496.931347166574,
+            "expected_destroyed": 1.018688424932461,
+            "n_buildings": 4,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00001092",
+            "block_y": 2,
+            "block_x": 0,
+            "score": 15298.421679237052,
+            "expected_destroyed": 2.1466923412009375,
+            "n_buildings": 8,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00001055",
+            "block_y": 3,
+            "block_x": 3,
+            "score": 14642.023300113937,
+            "expected_destroyed": 0.2053457934966744,
+            "n_buildings": 2,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00000268",
+            "block_y": 0,
+            "block_x": 3,
+            "score": 14172.910194192023,
+            "expected_destroyed": 2.8701989214382557,
+            "n_buildings": 7,
+            "true_destroyed": 1
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 3,
+            "block_x": 0,
+            "score": 13543.545851004968,
+            "expected_destroyed": 2.0938889284329583,
+            "n_buildings": 5,
+            "true_destroyed": 0
+          },
+          {
+            "tile": "turkey-earthquake_00001002",
+            "block_y": 2,
+            "block_x": 1,
+            "score": 12984.527966858279,
+            "expected_destroyed": 2.031821302831688,
+            "n_buildings": 6,
+            "true_destroyed": 2
+          }
+        ]
+      }
+    }
+  }
+}
