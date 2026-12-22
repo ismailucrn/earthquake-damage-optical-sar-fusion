@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 GATE_BLOCK_PX = 165  # height of the gate section: title, two bars, input check
-DEFAULT_CONDITIONS = ["Strong speckle (L=1)", "SAR missing", "Optical from another tile"]
+DEFAULT_CONDITIONS = ["Clean", "Strong speckle (L=1)", "Optical from another tile"]
 
 
 def choose(page, label: str, value: str) -> None:

@@ -2,7 +2,8 @@
 the model sends to a field team (with a reason) plus the block visiting order.
 
     pip install gradio
-    python app/demo.py --run results/final_gated_het_s0 --tiles app/examples --cache-dir data/cache
+    python app/demo.py --run results/final_gated_het_s0 --tiles app/examples --cache-dir data/cache \
+        --default-tile turkey-earthquake_00000918
 
 ``--tiles`` holds cached tiles (<id>.npz with pre/post/label, as written by
 scripts/prepare_cache.py). Calibration (temperature, abstention threshold, reason
@@ -118,7 +119,8 @@ def make_runner(assessor: DamageAssessor, tiles_dir: Path):
     return run
 
 
-def build_ui(assessor: DamageAssessor, tiles_dir: Path):
+def build_ui(assessor: DamageAssessor, tiles_dir: Path, default_tile: str | None = None,
+             default_condition: str = "Clean"):
     import gradio as gr
 
     ids = tile_ids(tiles_dir)
@@ -129,10 +131,14 @@ def build_ui(assessor: DamageAssessor, tiles_dir: Path):
     with gr.Blocks(title="Earthquake damage triage: optical + SAR") as ui:
         gr.Markdown("## Earthquake damage triage · optical (before) + SAR (after) · BRIGHT Türkiye 2023")
         with gr.Row():
-            tile = gr.Dropdown(ids, value=ids[0], label="Tile")
-            corr = gr.Dropdown(list(CORRUPTIONS), value="Strong speckle (L=1)", label="Break an input")
+            start = default_tile if default_tile in ids else ids[0]
+            tile = gr.Dropdown(ids, value=start, label="Tile")
+            corr = gr.Dropdown(list(CORRUPTIONS), value=default_condition, label="Break an input")
             go = gr.Button("Assess", variant="primary")
         head = gr.HTML()
+        with gr.Row():
+            o_img = gr.Image(label="Input 1 · optical, before (as the model sees it)")
+            s_img = gr.Image(label="Input 2 · SAR radar, after (as the model sees it)")
         gr.HTML(f"<div style='font-size:15px'>{legend}</div>")
         with gr.Row():
             t_img = gr.Image(label="Ground truth (on optical)")
@@ -141,10 +147,6 @@ def build_ui(assessor: DamageAssessor, tiles_dir: Path):
         gate = gr.HTML()
         table = gr.Dataframe(headers=["building", "truth", "model says", "confidence", "decision", "why"],
                              label="Buildings (field-team ones first, least confident first)", wrap=True)
-        with gr.Accordion("Inputs as the model sees them", open=False):
-            with gr.Row():
-                o_img = gr.Image(label="Pre-event optical")
-                s_img = gr.Image(label="Post-event SAR")
         with gr.Accordion("Block visiting order", open=False):
             blocks = gr.Dataframe(headers=["block row", "block col", "priority (sum P(destroyed) x area, k px)",
                                            "expected destroyed", "buildings"],
@@ -165,9 +167,11 @@ def main() -> None:
     ap.add_argument("--ckpt", default="best.pt")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--port", type=int, default=7860)
+    ap.add_argument("--default-tile", help="tile selected when the page opens (e.g. turkey-earthquake_00000918)")
+    ap.add_argument("--default-condition", default="Clean", choices=list(CORRUPTIONS))
     args = ap.parse_args()
     assessor = DamageAssessor(args.run, args.ckpt, args.device, args.cache_dir)
-    build_ui(assessor, Path(args.tiles)).launch(server_port=args.port)
+    build_ui(assessor, Path(args.tiles), args.default_tile, args.default_condition).launch(server_port=args.port)
 
 
 if __name__ == "__main__":
