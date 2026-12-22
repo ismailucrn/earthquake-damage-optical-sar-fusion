@@ -4,9 +4,10 @@
     pip install playwright && python -m playwright install chromium
     python scripts/record_demo.py --tile turkey-earthquake_00000918 --out demo/demo_backup.webm
 
-Walks through the conditions given by --conditions (default: clean, strong speckle, SAR missing,
-wrong optical tile), pausing on each so the viewer can read the damage map, the field-team list and
-the gate weights. Writes a .webm video (Playwright's format).
+Walks through the conditions given by --conditions (default: strong speckle, SAR missing, wrong
+optical tile). For each it first shows the headline numbers, the three maps and the gate bars, then
+the building table. Writes a .webm video (Playwright's format). With an installed Google Chrome
+(--executable) headless runs may stop after about 30 s: record fewer conditions per run and join.
 """
 from __future__ import annotations
 
@@ -15,6 +16,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+GATE_BLOCK_PX = 165  # height of the gate section: title, two bars, input check
 DEFAULT_CONDITIONS = ["Strong speckle (L=1)", "SAR missing", "Optical from another tile"]
 
 
@@ -22,6 +24,14 @@ def choose(page, label: str, value: str) -> None:
     box = page.get_by_label(label)
     box.click()
     page.get_by_role("option", name=value, exact=True).click()
+
+
+def scroll_to(page, text: str, block_px: int | None = None) -> None:
+    """Smooth-scroll so the text is near the top, or (with block_px) so a block of that height
+    starting at the text ends at the bottom of the window."""
+    y = page.get_by_text(text).first.evaluate("e => e.getBoundingClientRect().top + window.scrollY")
+    top = y - 20 if block_px is None else y + block_px - page.viewport_size["height"]
+    page.evaluate("y => window.scrollTo({top: Math.max(0, y), behavior: 'smooth'})", top)
 
 
 def main() -> None:
@@ -50,11 +60,12 @@ def main() -> None:
         for cond in args.conditions:
             choose(page, "Break an input", cond)
             page.get_by_role("button", name="Assess").click()
-            page.wait_for_timeout(1500)
-            page.mouse.wheel(0, -5000)
-            page.wait_for_timeout(args.pause * 500)
-            page.mouse.wheel(0, 900)  # scroll to the summary and the field-team table
-            page.wait_for_timeout(args.pause * 500)
+            page.wait_for_function("c => document.body.innerText.includes('input: ' + c)", arg=cond, timeout=30_000)
+            page.wait_for_timeout(1500)  # images and table settle
+            scroll_to(page, "Which sensor the gate trusts", GATE_BLOCK_PX)  # headline, maps and gate together
+            page.wait_for_timeout(args.pause * 600)
+            scroll_to(page, "Buildings (field-team ones first")  # then the per-building table
+            page.wait_for_timeout(args.pause * 400)
             if args.screenshots:
                 shots = Path(args.screenshots)
                 shots.mkdir(parents=True, exist_ok=True)

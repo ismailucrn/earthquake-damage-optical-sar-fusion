@@ -70,12 +70,13 @@ def headline_html(s: dict, clean: dict | None, condition: str) -> str:
 
 
 def _gate_bar(w_opt: float, label: str) -> str:
+    """One stacked bar; the values sit in the label line so they stay readable at any width."""
     o = round(100 * w_opt)
-    return (f"<div style='margin:4px 0'><div style='font-size:14px;color:#374151'>{label}</div>"
-            f"<div style='display:flex;height:26px;border-radius:5px;overflow:hidden;font-size:13px;color:#fff'>"
-            f"<div style='width:{o}%;background:#257DE0;padding-left:6px;line-height:26px'>optical {w_opt:.2f}</div>"
-            f"<div style='width:{100 - o}%;background:#374151;padding-left:6px;line-height:26px'>SAR {1 - w_opt:.2f}</div>"
-            f"</div></div>")
+    return (f"<div style='margin:6px 0'><div style='font-size:14px;color:#374151'>{label}: "
+            f"<b style='color:#257DE0'>optical {w_opt:.2f}</b> · <b style='color:#111827'>SAR {1 - w_opt:.2f}</b></div>"
+            f"<div style='display:flex;height:22px;border-radius:5px;overflow:hidden'>"
+            f"<div style='width:{o}%;background:#257DE0'></div>"
+            f"<div style='width:{100 - o}%;background:#374151'></div></div></div>")
 
 
 def gate_html(res: dict, clean: dict | None, condition: str) -> str:

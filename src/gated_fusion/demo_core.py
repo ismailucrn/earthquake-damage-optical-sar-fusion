@@ -114,7 +114,8 @@ def building_reason(p_row: np.ndarray, tile_reason: str) -> str:
             f"and {CLASS_LABELS[top[1]]} ({p_row[top[1]]:.2f})")
     if tile_reason == "model_uncertain":
         return torn
-    return f"{REASON_TEXT[tile_reason].split(':')[0]}; {torn}"
+    short = REASON_TEXT[tile_reason].split(":")[0].split(" (")[0]  # full text is shown under the gate bars
+    return f"{short}; {torn}"
 
 
 def tile_summary(res: dict) -> dict:
