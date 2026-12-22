@@ -1,0 +1,5 @@
+# Full model with heterogeneous encoders: ResNet-34 (ImageNet) for optical, EfficientNet-B2 (ImageNet) for SAR.
+# SAR features are projected to the optical widths per scale (1x1 conv + BN); everything else as final/gated.
+_base_: gated.yaml
+model:
+  sar_encoder: efficientnet-b2

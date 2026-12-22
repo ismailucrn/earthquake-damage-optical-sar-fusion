@@ -1,0 +1,4 @@
+# Ungated two-branch + aug with heterogeneous encoders (pair for gated_het).
+_base_: two_branch_aug.yaml
+model:
+  sar_encoder: efficientnet-b2

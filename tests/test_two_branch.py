@@ -45,3 +45,22 @@ def test_gate_supervision_loss_pulls_towards_target():
         opt.zero_grad(); loss.backward(); opt.step()
     m(batch)
     assert (m.last_weights[:, 0] > 0.7).all()
+
+
+@pytest.mark.parametrize("fusion", ["fixed", "gate"])
+def test_heterogeneous_encoders(fusion):
+    m = build_model({"name": "two_branch", "fusion": fusion, "encoder_weights": None,
+                     "sar_encoder": "efficientnet-b2"}, 3, sar_stats=STATS)
+    assert type(m.sar_encoder).__name__ != type(m.opt_net.encoder).__name__
+    assert any(not isinstance(p, torch.nn.Identity) for p in m.sar_proj)
+    out = m(_batch(size=128))
+    assert out.shape == (2, 3, 128, 128)
+    assert torch.allclose(m.last_weights.sum(1), torch.ones(2))
+    out.mean().backward()
+    assert m.sar_encoder._conv_stem.weight.grad is not None
+
+
+def test_same_encoder_keeps_old_checkpoint_keys():
+    m = build_model({"name": "two_branch", "fusion": "gate", "encoder_weights": None}, 3, sar_stats=STATS)
+    assert all(isinstance(p, torch.nn.Identity) for p in m.sar_proj)
+    assert not any(k.startswith("sar_proj") for k in m.state_dict())
