@@ -1,0 +1,457 @@
+{
+  "temperature": 0.7605681166110745,
+  "coverage_target": 0.8,
+  "fitted_on": "val (all conditions)",
+  "thresholds": {
+    "max_prob": 0.801428932765329,
+    "doubt": 0.5220896086968114
+  },
+  "model": {
+    "features": [
+      "p_intact",
+      "p_damaged",
+      "p_destroyed",
+      "p_max",
+      "margin",
+      "entropy",
+      "ncc0",
+      "ncc_peak",
+      "shift",
+      "log_enl",
+      "opt_missing",
+      "sar_missing",
+      "w_opt",
+      "log_area"
+    ],
+    "intercept": -0.7801038810775234,
+    "coef_standardised": {
+      "p_intact": 0.3146861721829625,
+      "p_damaged": -0.3650914160966664,
+      "p_destroyed": -0.1918250082501105,
+      "p_max": 2.472356194297462,
+      "margin": -1.8915699011840643,
+      "entropy": 2.0660294971821496,
+      "ncc0": -0.28292679649408803,
+      "ncc_peak": 0.26471074773128095,
+      "shift": -0.08055886922263489,
+      "log_enl": -0.17000858427446494,
+      "opt_missing": -0.0680756004008677,
+      "sar_missing": 0.06919161822213668,
+      "w_opt": -0.04944595481116231,
+      "log_area": -0.04769791045668651
+    },
+    "l2": 1.0
+  },
+  "conditions": {
+    "clean": {
+      "max_prob": {
+        "coverage": 0.8479865064305292,
+        "missed_destroyed": 51,
+        "missed_damaged_or_destroyed": 173,
+        "accuracy_accepted": 0.9849162937178849,
+        "AURC_destroyed": 0.7761018490289233,
+        "caught@20": 0.7388535031847133
+      },
+      "doubt": {
+        "coverage": 0.8270433621477264,
+        "missed_destroyed": 39,
+        "missed_damaged_or_destroyed": 135,
+        "accuracy_accepted": 0.9598912304554724,
+        "AURC_destroyed": 0.23976607734106917,
+        "caught@20": 0.5668789808917197
+      },
+      "doubt_matched": {
+        "coverage": 0.8479865064305292,
+        "missed_destroyed": 43,
+        "missed_damaged_or_destroyed": 141,
+        "accuracy_accepted": 0.9499419857450688,
+        "AURC_destroyed": 0.23976607734106917,
+        "caught@20": 0.5668789808917197
+      }
+    },
+    "sar_shift_2": {
+      "max_prob": {
+        "coverage": 0.8494623655913979,
+        "missed_destroyed": 51,
+        "missed_damaged_or_destroyed": 174,
+        "accuracy_accepted": 0.9847770331761396,
+        "AURC_destroyed": 0.781472524554517,
+        "caught@20": 0.7354838709677419
+      },
+      "doubt": {
+        "coverage": 0.8264811300864432,
+        "missed_destroyed": 42,
+        "missed_damaged_or_destroyed": 138,
+        "accuracy_accepted": 0.9599489795918368,
+        "AURC_destroyed": 0.23857085448716708,
+        "caught@20": 0.5741935483870968
+      },
+      "doubt_matched": {
+        "coverage": 0.8494623655913979,
+        "missed_destroyed": 43,
+        "missed_damaged_or_destroyed": 144,
+        "accuracy_accepted": 0.9499462232150244,
+        "AURC_destroyed": 0.23857085448716708,
+        "caught@20": 0.5741935483870968
+      }
+    },
+    "sar_shift_4": {
+      "max_prob": {
+        "coverage": 0.8496732026143791,
+        "missed_destroyed": 51,
+        "missed_damaged_or_destroyed": 176,
+        "accuracy_accepted": 0.9846153846153847,
+        "AURC_destroyed": 0.7874475884393665,
+        "caught@20": 0.7402597402597403
+      },
+      "doubt": {
+        "coverage": 0.8262702930634619,
+        "missed_destroyed": 38,
+        "missed_damaged_or_destroyed": 128,
+        "accuracy_accepted": 0.9618099855405291,
+        "AURC_destroyed": 0.230933955022358,
+        "caught@20": 0.577922077922078
+      },
+      "doubt_matched": {
+        "coverage": 0.8496732026143791,
+        "missed_destroyed": 41,
+        "missed_damaged_or_destroyed": 139,
+        "accuracy_accepted": 0.9511993382961125,
+        "AURC_destroyed": 0.230933955022358,
+        "caught@20": 0.577922077922078
+      }
+    },
+    "sar_shift_8": {
+      "max_prob": {
+        "coverage": 0.8489704125377749,
+        "missed_destroyed": 52,
+        "missed_damaged_or_destroyed": 174,
+        "accuracy_accepted": 0.9846854304635762,
+        "AURC_destroyed": 0.7966718151527824,
+        "caught@20": 0.7547169811320755
+      },
+      "doubt": {
+        "coverage": 0.8258486190174995,
+        "missed_destroyed": 38,
+        "missed_damaged_or_destroyed": 135,
+        "accuracy_accepted": 0.9614500893540975,
+        "AURC_destroyed": 0.24593150677128905,
+        "caught@20": 0.5849056603773585
+      },
+      "doubt_matched": {
+        "coverage": 0.8489704125377749,
+        "missed_destroyed": 41,
+        "missed_damaged_or_destroyed": 144,
+        "accuracy_accepted": 0.9506622516556291,
+        "AURC_destroyed": 0.24593150677128905,
+        "caught@20": 0.5849056603773585
+      }
+    },
+    "sar_shift_16": {
+      "max_prob": {
+        "coverage": 0.8448239510858107,
+        "missed_destroyed": 50,
+        "missed_damaged_or_destroyed": 174,
+        "accuracy_accepted": 0.9846934531237002,
+        "AURC_destroyed": 0.8030499738493386,
+        "caught@20": 0.7345679012345679
+      },
+      "doubt": {
+        "coverage": 0.8244430388642913,
+        "missed_destroyed": 41,
+        "missed_damaged_or_destroyed": 137,
+        "accuracy_accepted": 0.9580598414457421,
+        "AURC_destroyed": 0.25240880984548547,
+        "caught@20": 0.5185185185185185
+      },
+      "doubt_matched": {
+        "coverage": 0.8448239510858107,
+        "missed_destroyed": 43,
+        "missed_damaged_or_destroyed": 144,
+        "accuracy_accepted": 0.9478412777639131,
+        "AURC_destroyed": 0.25240880984548547,
+        "caught@20": 0.5185185185185185
+      }
+    },
+    "sar_speckle_L8": {
+      "max_prob": {
+        "coverage": 0.8377257713121091,
+        "missed_destroyed": 48,
+        "missed_damaged_or_destroyed": 167,
+        "accuracy_accepted": 0.9854026845637583,
+        "AURC_destroyed": 0.7686567512177761,
+        "caught@20": 0.7452229299363057
+      },
+      "doubt": {
+        "coverage": 0.799493991144845,
+        "missed_destroyed": 34,
+        "missed_damaged_or_destroyed": 119,
+        "accuracy_accepted": 0.9622890295358649,
+        "AURC_destroyed": 0.2457088702623546,
+        "caught@20": 0.5031847133757962
+      },
+      "doubt_matched": {
+        "coverage": 0.8377257713121091,
+        "missed_destroyed": 35,
+        "missed_damaged_or_destroyed": 126,
+        "accuracy_accepted": 0.9443791946308725,
+        "AURC_destroyed": 0.2457088702623546,
+        "caught@20": 0.5031847133757962
+      }
+    },
+    "sar_speckle_L4": {
+      "max_prob": {
+        "coverage": 0.8295734064235013,
+        "missed_destroyed": 43,
+        "missed_damaged_or_destroyed": 157,
+        "accuracy_accepted": 0.9863605557438156,
+        "AURC_destroyed": 0.7040489624141848,
+        "caught@20": 0.7668711656441718
+      },
+      "doubt": {
+        "coverage": 0.7798158689999297,
+        "missed_destroyed": 30,
+        "missed_damaged_or_destroyed": 113,
+        "accuracy_accepted": 0.9663842826243692,
+        "AURC_destroyed": 0.28239211884463805,
+        "caught@20": 0.5337423312883436
+      },
+      "doubt_matched": {
+        "coverage": 0.8295734064235013,
+        "missed_destroyed": 34,
+        "missed_damaged_or_destroyed": 123,
+        "accuracy_accepted": 0.9412910877668587,
+        "AURC_destroyed": 0.28239211884463805,
+        "caught@20": 0.5337423312883436
+      }
+    },
+    "sar_speckle_L2": {
+      "max_prob": {
+        "coverage": 0.8339307048984468,
+        "missed_destroyed": 54,
+        "missed_damaged_or_destroyed": 180,
+        "accuracy_accepted": 0.9847463340637115,
+        "AURC_destroyed": 0.7612712471534995,
+        "caught@20": 0.7329545454545454
+      },
+      "doubt": {
+        "coverage": 0.7722960151802657,
+        "missed_destroyed": 38,
+        "missed_damaged_or_destroyed": 125,
+        "accuracy_accepted": 0.9691509691509691,
+        "AURC_destroyed": 0.5398756599146427,
+        "caught@20": 0.5397727272727273
+      },
+      "doubt_matched": {
+        "coverage": 0.8339307048984468,
+        "missed_destroyed": 44,
+        "missed_damaged_or_destroyed": 141,
+        "accuracy_accepted": 0.9389010618574077,
+        "AURC_destroyed": 0.5398756599146427,
+        "caught@20": 0.5397727272727273
+      }
+    },
+    "sar_speckle_L1": {
+      "max_prob": {
+        "coverage": 0.8619017499472907,
+        "missed_destroyed": 94,
+        "missed_damaged_or_destroyed": 268,
+        "accuracy_accepted": 0.9780658838878017,
+        "AURC_destroyed": 0.8274156921327863,
+        "caught@20": 0.6359223300970874
+      },
+      "doubt": {
+        "coverage": 0.8087708201560194,
+        "missed_destroyed": 73,
+        "missed_damaged_or_destroyed": 200,
+        "accuracy_accepted": 0.9642857142857143,
+        "AURC_destroyed": 0.8861922658970686,
+        "caught@20": 0.5388349514563107
+      },
+      "doubt_matched": {
+        "coverage": 0.8619017499472907,
+        "missed_destroyed": 79,
+        "missed_damaged_or_destroyed": 228,
+        "accuracy_accepted": 0.940068493150685,
+        "AURC_destroyed": 0.8861922658970686,
+        "caught@20": 0.5388349514563107
+      }
+    },
+    "optical_missing": {
+      "max_prob": {
+        "coverage": 0.7229601518026565,
+        "missed_destroyed": 35,
+        "missed_damaged_or_destroyed": 136,
+        "accuracy_accepted": 0.9817245066588899,
+        "AURC_destroyed": 0.6275166264254406,
+        "caught@20": 0.6209677419354839
+      },
+      "doubt": {
+        "coverage": 0.7041956567573265,
+        "missed_destroyed": 24,
+        "missed_damaged_or_destroyed": 106,
+        "accuracy_accepted": 0.9122754491017964,
+        "AURC_destroyed": 0.18196897159954703,
+        "caught@20": 0.4596774193548387
+      },
+      "doubt_matched": {
+        "coverage": 0.7229601518026565,
+        "missed_destroyed": 25,
+        "missed_damaged_or_destroyed": 108,
+        "accuracy_accepted": 0.9006513074754544,
+        "AURC_destroyed": 0.18196897159954703,
+        "caught@20": 0.4596774193548387
+      }
+    },
+    "optical_swap": {
+      "max_prob": {
+        "coverage": 0.71501862393703,
+        "missed_destroyed": 30,
+        "missed_damaged_or_destroyed": 133,
+        "accuracy_accepted": 0.982307843522705,
+        "AURC_destroyed": 0.6055304429506646,
+        "caught@20": 0.6717557251908397
+      },
+      "doubt": {
+        "coverage": 0.6605523930002108,
+        "missed_destroyed": 21,
+        "missed_damaged_or_destroyed": 92,
+        "accuracy_accepted": 0.9345675071816151,
+        "AURC_destroyed": 0.1972544568424163,
+        "caught@20": 0.3969465648854962
+      },
+      "doubt_matched": {
+        "coverage": 0.71501862393703,
+        "missed_destroyed": 23,
+        "missed_damaged_or_destroyed": 99,
+        "accuracy_accepted": 0.8964025948496167,
+        "AURC_destroyed": 0.1972544568424163,
+        "caught@20": 0.3969465648854962
+      }
+    },
+    "sar_missing": {
+      "max_prob": {
+        "coverage": 0.8626748190315553,
+        "missed_destroyed": 105,
+        "missed_damaged_or_destroyed": 285,
+        "accuracy_accepted": 0.9762932790224033,
+        "AURC_destroyed": 0.8821875070421957,
+        "caught@20": 0.6303317535545023
+      },
+      "doubt": {
+        "coverage": 0.7855084686204231,
+        "missed_destroyed": 74,
+        "missed_damaged_or_destroyed": 207,
+        "accuracy_accepted": 0.9758432495302855,
+        "AURC_destroyed": 0.8411238245409774,
+        "caught@20": 0.5971563981042654
+      },
+      "doubt_matched": {
+        "coverage": 0.8626748190315553,
+        "missed_destroyed": 86,
+        "missed_damaged_or_destroyed": 241,
+        "accuracy_accepted": 0.939714867617108,
+        "AURC_destroyed": 0.8411238245409774,
+        "caught@20": 0.5971563981042654
+      }
+    },
+    "optical_cloud_10": {
+      "max_prob": {
+        "coverage": 0.8446131140628295,
+        "missed_destroyed": 48,
+        "missed_damaged_or_destroyed": 170,
+        "accuracy_accepted": 0.9851888833416542,
+        "AURC_destroyed": 0.7658067776881063,
+        "caught@20": 0.7290322580645161
+      },
+      "doubt": {
+        "coverage": 0.8167826270293064,
+        "missed_destroyed": 40,
+        "missed_damaged_or_destroyed": 130,
+        "accuracy_accepted": 0.9606780244364137,
+        "AURC_destroyed": 0.246720915601896,
+        "caught@20": 0.535483870967742
+      },
+      "doubt_matched": {
+        "coverage": 0.8446131140628295,
+        "missed_destroyed": 44,
+        "missed_damaged_or_destroyed": 141,
+        "accuracy_accepted": 0.9482443002163422,
+        "AURC_destroyed": 0.246720915601896,
+        "caught@20": 0.535483870967742
+      }
+    },
+    "optical_cloud_30": {
+      "max_prob": {
+        "coverage": 0.8382880033733924,
+        "missed_destroyed": 45,
+        "missed_damaged_or_destroyed": 165,
+        "accuracy_accepted": 0.9851609657947686,
+        "AURC_destroyed": 0.7698569199156053,
+        "caught@20": 0.7452229299363057
+      },
+      "doubt": {
+        "coverage": 0.803921568627451,
+        "missed_destroyed": 36,
+        "missed_damaged_or_destroyed": 130,
+        "accuracy_accepted": 0.962496721741411,
+        "AURC_destroyed": 0.2335253029859584,
+        "caught@20": 0.5605095541401274
+      },
+      "doubt_matched": {
+        "coverage": 0.8382880033733924,
+        "missed_destroyed": 42,
+        "missed_damaged_or_destroyed": 141,
+        "accuracy_accepted": 0.9467639168343394,
+        "AURC_destroyed": 0.2335253029859584,
+        "caught@20": 0.5605095541401274
+      }
+    },
+    "optical_cloud_50": {
+      "max_prob": {
+        "coverage": 0.8214210415348935,
+        "missed_destroyed": 44,
+        "missed_damaged_or_destroyed": 155,
+        "accuracy_accepted": 0.9853696098562629,
+        "AURC_destroyed": 0.7388628699980158,
+        "caught@20": 0.75
+      },
+      "doubt": {
+        "coverage": 0.7814322861761192,
+        "missed_destroyed": 31,
+        "missed_damaged_or_destroyed": 115,
+        "accuracy_accepted": 0.961507329795845,
+        "AURC_destroyed": 0.2127776211842785,
+        "caught@20": 0.5743243243243243
+      },
+      "doubt_matched": {
+        "coverage": 0.8214210415348935,
+        "missed_destroyed": 34,
+        "missed_damaged_or_destroyed": 124,
+        "accuracy_accepted": 0.9442162902121835,
+        "AURC_destroyed": 0.2127776211842785,
+        "caught@20": 0.5743243243243243
+      }
+    }
+  },
+  "summary": {
+    "max_prob": {
+      "missed_destroyed_sum": 801,
+      "mean_coverage": 0.8272682549722398,
+      "mean_AURC_destroyed": 0.7597265031975469,
+      "mean_caught@20": 0.7154775584395064
+    },
+    "doubt": {
+      "missed_destroyed_sum": 599,
+      "mean_coverage": 0.7895237425914213,
+      "mean_AURC_destroyed": 0.33834341407607643,
+      "mean_caught@20": 0.5374701094177828
+    },
+    "doubt_matched": {
+      "missed_destroyed_sum": 657,
+      "mean_coverage": 0.8272682549722398,
+      "mean_AURC_destroyed": 0.33834341407607643,
+      "mean_caught@20": 0.5374701094177828
+    }
+  }
+}

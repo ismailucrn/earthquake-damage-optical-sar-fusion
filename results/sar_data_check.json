@@ -1,0 +1,24 @@
+{
+  "tiles": 40,
+  "dtype": "uint8",
+  "fraction_zero": 0.10535316467285157,
+  "fraction_255": 0.0001735687255859375,
+  "percentiles": {
+    "1": 0.0,
+    "5": 0.0,
+    "25": 13.0,
+    "50": 43.0,
+    "75": 72.0,
+    "95": 119.0,
+    "99": 164.0
+  },
+  "mean": 47.34584770202637,
+  "cv_median": 0.5720848151451574,
+  "cv_lowest_decile_median": 0.2554160213992901,
+  "cv_lowest_decile_median_per_tile": 0.35994683461737936,
+  "log_std_lowest_decile_median": 0.33324425987862905,
+  "reference_cv": {
+    "single_look_amplitude": 0.523,
+    "single_look_intensity": 1.0
+  }
+}
