@@ -19,7 +19,9 @@ Every number in this report is generated from <code>results/*/</code> JSON files
 > 78% of the destroyed buildings the model got wrong (random: 20 %).
 > Afterwards, a 3-seed ensemble raised both scores by about two points (0.465 / 0.443),
 > equally with or without the gate, and training 3× longer gave a similar gain at no extra inference cost
-> (0.458 / 0.441); a SAR-preserving gate target and an optical fallback did not help (§5.6).
+> (0.458 / 0.441); combining both gives 0.475 / 0.459.
+> A learned abstention score that also reads the quality signals turns the destroyed-class AURC from worse than
+> random into clearly better (§6). A SAR-preserving gate target, an optical fallback and a building-level loss did not help (§5.6).
 
 ## 1. Problem and user
 
@@ -284,21 +286,27 @@ After the main results we tried five additions that need no new model design: te
 a 3-seed ensemble (mean of the three seeds' probabilities), an **optical fallback** that hands a tile to the
 optical-only model when the SAR missing flag fires, a gate target that does **not** push weight to optical under
 SAR speckle or shift ("evidence" target: only missing inputs and optical corruptions are supervised, 3 seeds),
-and 15,000 instead of 5,000 training iterations (3 seeds). Temperature and threshold are fitted on clean val as before.
+15,000 instead of 5,000 training iterations (3 seeds), a **building-level loss** (cross-entropy on the
+footprint-averaged probabilities, the quantity every decision is made from; weight 0.5, 15k iterations) and
+3-seed ensembles of the long-trained models. Temperature and threshold are fitted on clean val as before.
 
-| Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | AURC destroyed | caught @20 % | missed destroyed (sum) |
-|---|---|---|---|---|---|---|---|---|---|
-| Optical only (reference) | 1 | 0.395 | 0.378 | 0.395 | 0.395 | 0.015 | 0.799 | 0.69 | – |
-| Two-branch + aug (reference) | 3 | 0.441 | 0.423 | 0.377 | 0.414 | 0.018 | 0.730 | 0.75 | 352 |
-| **Full model (reference)** | 3 | 0.441 | 0.422 | 0.370 | 0.394 | 0.015 | 0.766 | 0.78 | 337 |
-| Full + flip TTA | 1 | 0.454 | 0.435 | 0.380 | 0.418 | 0.015 | 0.668 | 0.77 | 310 |
-| Full, 3-seed ensemble | 3 combined | 0.465 | 0.443 | 0.390 | 0.417 | 0.015 | 0.796 | 0.79 | 296 |
-| Two-branch + aug, 3-seed ensemble | 3 combined | 0.463 | 0.446 | 0.389 | 0.436 | 0.019 | 0.699 | 0.77 | 304 |
-| Full + optical fallback | 1 | 0.433 | 0.418 | 0.395 | 0.402 | 0.017 | 0.755 | 0.77 | 338 |
-| Full, 3-seed ensemble + optical fallback | 3 combined | 0.465 | 0.444 | 0.395 | 0.417 | 0.015 | 0.796 | 0.79 | 313 |
-| Full, evidence gate target | 3 | 0.439 | 0.421 | 0.358 | 0.410 | 0.018 | 0.816 | 0.76 | 347 |
-| Full, 15k iterations | 3 | 0.458 | 0.441 | 0.380 | 0.421 | 0.015 | 0.767 | 0.80 | 330 |
-| Two-branch + aug, 15k iterations | 3 | 0.456 | 0.438 | 0.380 | 0.403 | 0.014 | 0.797 | 0.78 | 351 |
+| Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | AURC destroyed | caught @20 % | IoU damaged / destroyed | missed destroyed (sum) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Optical only (reference) | 1 | 0.395 | 0.378 | 0.395 | 0.395 | 0.015 | 0.799 | 0.69 | 0.16 / 0.14 | – |
+| Two-branch + aug (reference) | 3 | 0.441 | 0.423 | 0.377 | 0.414 | 0.018 | 0.730 | 0.75 | 0.14 / 0.27 | 352 |
+| **Full model (reference)** | 3 | 0.441 | 0.422 | 0.370 | 0.394 | 0.015 | 0.766 | 0.78 | 0.15 / 0.26 | 337 |
+| Full + flip TTA | 1 | 0.454 | 0.435 | 0.380 | 0.418 | 0.015 | 0.668 | 0.77 | 0.17 / 0.27 | 310 |
+| Full, 3-seed ensemble | 3 combined | 0.465 | 0.443 | 0.390 | 0.417 | 0.015 | 0.796 | 0.79 | 0.17 / 0.30 | 296 |
+| Two-branch + aug, 3-seed ensemble | 3 combined | 0.463 | 0.446 | 0.389 | 0.436 | 0.019 | 0.699 | 0.77 | 0.16 / 0.30 | 304 |
+| Full + optical fallback | 1 | 0.433 | 0.418 | 0.395 | 0.402 | 0.017 | 0.755 | 0.77 | 0.15 / 0.25 | 338 |
+| Full, 3-seed ensemble + optical fallback | 3 combined | 0.465 | 0.444 | 0.395 | 0.417 | 0.015 | 0.796 | 0.79 | 0.17 / 0.30 | 313 |
+| Full, evidence gate target | 3 | 0.439 | 0.421 | 0.358 | 0.410 | 0.018 | 0.816 | 0.76 | 0.14 / 0.26 | 347 |
+| Full, 15k iterations | 3 | 0.458 | 0.441 | 0.380 | 0.421 | 0.015 | 0.767 | 0.80 | 0.17 / 0.27 | 330 |
+| Two-branch + aug, 15k iterations | 3 | 0.456 | 0.438 | 0.380 | 0.403 | 0.014 | 0.797 | 0.78 | 0.15 / 0.28 | 351 |
+| Full, 15k + building loss | 3 | 0.461 | 0.443 | 0.384 | 0.419 | 0.010 | 0.715 | 0.80 | 0.18 / 0.27 | 309 |
+| Two-branch + aug, 15k + building loss | 1 | 0.457 | 0.440 | 0.382 | 0.437 | 0.017 | 0.660 | 0.77 | 0.16 / 0.28 | 271 |
+| Full, 15k, 3-seed ensemble | 3 combined | 0.475 | 0.459 | 0.393 | 0.448 | 0.013 | 0.749 | 0.83 | 0.19 / 0.29 | 273 |
+| Two-branch + aug, 15k, 3-seed ensemble | 3 combined | 0.468 | 0.454 | 0.383 | 0.429 | 0.014 | 0.829 | 0.80 | 0.16 / 0.30 | 296 |
 
 The last column is the number of destroyed buildings accepted as intact without a flag, summed over the six
 error-analysis conditions (mean over seeds where there are three).
@@ -333,11 +341,23 @@ error-analysis conditions (mean over seeds where there are three).
   comes close to the 5,000-iteration ensemble at a third of its inference cost. The building-level error analysis
   (§6) was not repeated for these models.
 
+- **The building-level loss has no clear effect.** On test it moves the long full model to
+  0.461 / 0.443 and damaged / destroyed IoU to
+  0.18 / 0.27 (without: 0.17 /
+  0.27), and missed destroyed buildings to 309 (without:
+  330), but the seeds overlap and on validation it is worse (0.471 vs
+  0.481 clean), so a validation-based choice would not keep it. *Damaged* stays the weakest class.
+- **Ensembling the long-trained models gives the best numbers of the study**: 0.475 clean and
+  0.459 corrupted for the gated ensemble (0.468 / 0.454
+  ungated), with the fewest destroyed buildings accepted as intact (273).
+
 **Which one would we deploy?** Chosen on validation, as for every other decision. Mean over the corruptions on
-val: ungated ensemble 0.462, long-trained full model 0.460, long-trained
-ungated model 0.456, gated ensemble 0.453. The differences are within seed
-noise, so the cheapest choice is a single long-trained model; for this, validation favours the gated one only
-slightly, and the gate stays in the system mainly for its readable weights and abstention reasons.
+val: gated long ensemble 0.487, ungated long ensemble 0.480, long-trained
+single models 0.460 (gated) to 0.462 (ungated with building loss). Validation and test agree: the gated long ensemble is the most
+accurate system we have, at three times the inference cost of one model (about 64 ms × 3 per tile on a T4,
+under a minute for the 224 test tiles). If one model must suffice, the long-trained one is the choice. The gap
+between the gated and ungated ensembles (0.459 vs 0.454 on test) is small and
+comes from a single ensemble each, so it is not a claim that the gate adds accuracy.
 The main tables above keep the single models, because those are the comparisons the study was designed for.
 
 ## 6. Error analysis (I14)
@@ -452,27 +472,36 @@ follows the same order (typical, strong example, failure).
 logistic regression on **validation** buildings (all conditions pooled) that predicts whether a building's label is
 wrong from its calibrated probabilities, the tile's quality signals, the gate weight and the building area, with
 errors on damaged and destroyed buildings up-weighted. Its acceptance threshold is also set on clean val (80 %).
-Evaluated once on test for the long-trained models (§5.6), summed or averaged over all 15 conditions:
+Evaluated once on test, summed or averaged over all 15 conditions:
 
 | Model (seeds) | rule | coverage | missed destroyed, sum over 15 conditions | AURC destroyed (random) | caught @20 % |
 |---|---|---|---|---|---|
+| **Full model** (3) | top probability | 0.82 | 759 | 0.773 (0.635) | 0.72 |
+|  | doubt (val threshold) | 0.79 | 547 | 0.290 | 0.63 |
+|  | doubt (same coverage) | 0.82 | 651 | 0.290 | 0.63 |
+| Two-branch + aug (3) | top probability | 0.82 | 783 | 0.761 (0.628) | 0.71 |
+|  | doubt (val threshold) | 0.79 | 593 | 0.285 | 0.61 |
+|  | doubt (same coverage) | 0.82 | 669 | 0.285 | 0.61 |
 | Full, 15k iterations (3) | top probability | 0.83 | 783 | 0.787 (0.724) | 0.77 |
 |  | doubt (val threshold) | 0.80 | 619 | 0.352 | 0.67 |
 |  | doubt (same coverage) | 0.83 | 708 | 0.352 | 0.67 |
 | Two-branch + aug, 15k iterations (3) | top probability | 0.83 | 813 | 0.800 (0.700) | 0.76 |
 |  | doubt (val threshold) | 0.80 | 624 | 0.303 | 0.67 |
 |  | doubt (same coverage) | 0.83 | 723 | 0.303 | 0.67 |
+| Full, 15k, 3-seed ensemble (1) | top probability | 0.83 | 666 | 0.776 (0.718) | 0.80 |
+|  | doubt (val threshold) | 0.79 | 516 | 0.319 | 0.72 |
+|  | doubt (same coverage) | 0.83 | 633 | 0.319 | 0.72 |
 
-At the **same coverage** the doubt score accepts fewer destroyed buildings as intact in every seed of both models
-(708 vs 783 for the
-full model), and it changes the destroyed-class AURC from **worse than random** (0.787
-vs a random reference of 0.724) to clearly better (0.352).
+At the **same coverage** the doubt score accepts fewer destroyed buildings as intact in every seed and model we
+analysed (651 vs 759 for the
+full model), and it changes the destroyed-class AURC from **worse than random** (0.773
+vs a random reference of 0.635) to clearly better (0.290).
 The top-probability rule fails here because most destroyed buildings are misclassified *confidently*; the doubt
 score uses the evidence that they might be destroyed. The cost is that, at a fixed 20 % budget, it catches a
-smaller share of all misclassified destroyed buildings (0.67 vs
-0.77): it ranks the whole list better but is less sharp at the very top.
-The 5,000-iteration models were evaluated before per-building signals were stored, so this analysis covers the
-long-trained models only.
+smaller share of all misclassified destroyed buildings (0.63 vs
+0.72): it ranks the whole list better but is less sharp at the very top.
+For the 5,000-iteration models the grid was re-run in a separate folder only to store per-building signals; their
+reported grids are unchanged.
 
 ## 7. Limitations, conclusion, AI use
 
@@ -495,9 +524,11 @@ sensor the model trusts; at building level it shows no reliable gain over three 
 targets (e.g. keeping SAR weight up under speckle) are the next step. Combined with temperature scaling and building-level abstention, the system keeps
 calibrated under corruption, sends most of its destroyed-building mistakes to a field team, and tells the
 coordinator why — except for misalignment, which our signal fails to detect. Training longer (15,000 iterations) and averaging three seeds
-each add about two points; the first costs nothing at inference time. Negative results (no gain from
+each add about two points and combine (best system: 0.475 / 0.459); a learned
+abstention score that reads the quality signals makes the field-team list much better at catching destroyed
+buildings than the top probability. Negative results (no gain from
 the gate, failed AURC criterion, worse than optical-only with SAR missing, no gain from the evidence gate
-target or the optical fallback) are reported as such.
+target, the optical fallback or the building-level loss) are reported as such.
 
 **Success criteria (set before the final run).** S1 clean mIoU no more than 1 point below early fusion:
 met (0.441 vs 0.440). S2 consistent advantage on the corrupted grid: met against

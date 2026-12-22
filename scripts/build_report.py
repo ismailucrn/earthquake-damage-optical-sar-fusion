@@ -37,7 +37,9 @@ EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed en
                 ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble"),
                 ("gated_fb", "Full + optical fallback"), ("gated_ens_fb", "Full, 3-seed ensemble + optical fallback"),
                 ("gated_ev", "Full, evidence gate target"), ("gated_long", "Full, 15k iterations"),
-                ("two_branch_aug_long", "Two-branch + aug, 15k iterations")]
+                ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
+                ("gated_bld_long", "Full, 15k + building loss"), ("two_branch_aug_bld_long", "Two-branch + aug, 15k + building loss"),
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble")]
 
 
 def _load(p: Path):
@@ -167,8 +169,8 @@ def seed_context(results: Path, split: str) -> tuple[dict, dict]:
 def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
     """Extra methods next to their reference rows: pixel mIoU, calibration, abstention, missed destroyed."""
     head = ("| Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | "
-            "AURC destroyed | caught @20 % | missed destroyed (sum) |")
-    rows = [head, "|" + "---|" * 10]
+            "AURC destroyed | caught @20 % | IoU damaged / destroyed | missed destroyed (sum) |")
+    rows = [head, "|" + "---|" * 11]
     ref = [("optical_only", "Optical only (reference)"), ("two_branch_aug", "Two-branch + aug (reference)"),
            ("gated", "**Full model (reference)**")]
     for name, lab in ref + EXTRA_MODELS:
@@ -183,14 +185,18 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
         aurc = f"{cl['AURC_destroyed']:.3f}" if cl.get("AURC_destroyed") is not None else "–"
         cau = f"{cl['missed_destroyed_caught@20']:.2f}" if cl.get("missed_destroyed_caught@20") is not None else "–"
         md = f"{eas[name]['missed_total']:.0f}" if name in eas else "–"
+        ci = g["clean"]["pixel"]["IoU"]
+        iou = f"{ci['damaged']:.2f} / {ci['destroyed']:.2f}"
         seeds = "3 combined" if "_ens" in name else str(r["n_seeds"])
         rows.append(f"| {lab} | {seeds} | {g['clean']['pixel']['mIoU']:.3f} | {corr:.3f} | "
                     f"{g.get('sar_missing', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | "
-                    f"{g.get('sar_speckle_L1', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | {ece_c} | {aurc} | {cau} | {md} |")
+                    f"{g.get('sar_speckle_L1', {}).get('pixel', {}).get('mIoU', float('nan')):.3f} | {ece_c} | {aurc} | {cau} | {iou} | {md} |")
     return rows
 
 
-DOUBT_MODELS = [("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations")]
+DOUBT_MODELS = [("gated", "**Full model**"), ("two_branch_aug", "Two-branch + aug"),
+                ("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble")]
 DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
 
 
