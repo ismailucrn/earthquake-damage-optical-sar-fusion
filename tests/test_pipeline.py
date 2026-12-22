@@ -111,3 +111,26 @@ def test_training_with_building_loss(synthetic_data, tmp_path):
     assert (run / "best.pt").exists()
     losses = [json.loads(line)["loss"] for line in (run / "log.jsonl").read_text().splitlines() if '"loss"' in line]
     assert losses and all(np.isfinite(losses))
+
+
+def test_sar_features_cross_modal_train_and_grid(synthetic_data, tmp_path):
+    run = tmp_path / "gated_sar_xm"
+    _run(ROOT / "scripts/train.py", "--config", ROOT / "configs/final/gated_sar_xm.yaml", "--run-dir", run, "--set",
+         f"data.cache_dir={synthetic_data['cache']}", f"data.splits_dir={synthetic_data['splits']}",
+         "device=cpu", "model.encoder_weights=null", "train.iters=4", "train.batch_size=2", "train.crop_size=64",
+         "train.workers=0", "train.amp=false", "train.eval_every=4", "train.log_every=2", "eval.batch_size=1")
+    _run(ROOT / "scripts/evaluate_grid.py", "--run", run, "--split", "val", "--device", "cpu",
+         "--only", "clean", "sar_speckle_L1", "sar_missing")
+    grid = json.loads((run / "grid_val.json").read_text())
+    assert set(grid) == {"clean", "sar_speckle_L1", "sar_missing"}
+    assert all(0 <= r["pixel"]["mIoU"] <= 1 for r in grid.values())
+    _run(ROOT / "scripts/cross_modal_consistency.py", "--run", run, "--split", "val", "--device", "cpu", "--max-tiles", "2")
+    cm = json.loads((run / "cross_modal_val.json").read_text())
+    assert set(cm) == {"clean", "sar_missing", "sar_speckle_L1"}
+
+
+def test_sar_data_check(synthetic_data, tmp_path):
+    out = tmp_path / "sar.json"
+    _run(ROOT / "scripts/sar_data_check.py", "--cache-dir", synthetic_data["cache"], "--splits-dir",
+         synthetic_data["splits"], "--tiles", "3", "--out", out)
+    assert "cv_lowest_decile_median" in json.loads(out.read_text())

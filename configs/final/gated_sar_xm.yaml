@@ -1,0 +1,10 @@
+# gated_sar + label-aware cross-modal alignment (losses.cross_modal_loss): common 128-d embeddings of the
+# optical and SAR branches at encoder scale 4 agree inside intact footprints and differ (cos < 0.3) inside
+# damaged / destroyed ones; clean (uncorrupted) training samples only.
+_base_: gated_sar.yaml
+model:
+  cross_modal_dim: 128
+  cross_modal_scale: 4
+train:
+  cross_modal_loss_weight: 0.2
+  cross_modal_margin: 0.3

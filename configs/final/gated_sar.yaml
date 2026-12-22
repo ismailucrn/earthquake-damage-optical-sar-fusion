@@ -1,0 +1,5 @@
+# Full model with a SAR-specific input pipeline: the SAR branch gets log amplitude, Lee-filtered amplitude,
+# local coefficient of variation and ratio-of-averages edges (models/sar_features.py); optical stays RGB.
+_base_: gated.yaml
+model:
+  sar_features: true

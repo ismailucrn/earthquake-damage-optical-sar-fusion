@@ -92,3 +92,28 @@ def building_loss(logits: torch.Tensor, instances: torch.Tensor, target: torch.T
         return logits.sum() * 0.0
     mean = sums[keep] / area[keep, None]
     return F.nll_loss(torch.log(mean.clamp_min(1e-8)), cls[keep], weight=class_weights)
+
+
+def cross_modal_loss(z_opt: torch.Tensor, z_sar: torch.Tensor, target: torch.Tensor,
+                     sample_mask: torch.Tensor | None = None, margin: float = 0.3,
+                     ignore_index: int = 255) -> torch.Tensor:
+    """Label-aware cross-modal alignment of optical and SAR embeddings (B, D, h, w).
+
+    In the spirit of DeCUR (Wang et al., ECCV 2024), only a *common* embedding of each modality is aligned:
+    inside intact footprints the pre-event optical and post-event SAR embeddings should agree (1 - cos);
+    inside damaged or destroyed footprints the post-event evidence has changed, so their cosine is pushed
+    below ``margin``. Aligning everywhere would teach the SAR branch to ignore damage. The two terms are
+    averaged separately (damage pixels are rare). ``sample_mask`` (B,) selects samples whose inputs were not
+    corrupted (a shifted or missing SAR tile must not be aligned with its optical tile).
+    """
+    t = F.interpolate(target[:, None].float(), size=z_opt.shape[-2:], mode="nearest")[:, 0].long()
+    if sample_mask is not None:
+        t = torch.where(sample_mask.view(-1, 1, 1) > 0, t, torch.full_like(t, ignore_index))
+    cos = F.cosine_similarity(z_opt.float(), z_sar.float(), dim=1)
+    intact, damage = t == 0, (t == 1) | (t == 2)
+    loss = cos.sum() * 0.0
+    if intact.any():
+        loss = loss + (1 - cos[intact]).mean()
+    if damage.any():
+        loss = loss + F.relu(cos[damage] - margin).mean()
+    return loss

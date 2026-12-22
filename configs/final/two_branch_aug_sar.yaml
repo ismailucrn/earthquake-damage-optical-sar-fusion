@@ -1,0 +1,4 @@
+# Same-augmentation ungated comparison for gated_sar (fixed 0.5 fusion, SAR-specific input pipeline).
+_base_: two_branch_aug.yaml
+model:
+  sar_features: true

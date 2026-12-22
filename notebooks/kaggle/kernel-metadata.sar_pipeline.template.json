@@ -1,7 +1,7 @@
 {
-  "id": "KAGGLE_USERNAME/bright-turkey-representation",
-  "title": "BRIGHT Turkey representation",
-  "code_file": "representation.ipynb",
+  "id": "KAGGLE_USERNAME/bright-turkey-sar-pipeline",
+  "title": "BRIGHT Turkey SAR pipeline",
+  "code_file": "sar_pipeline.ipynb",
   "language": "python",
   "kernel_type": "notebook",
   "is_private": true,
