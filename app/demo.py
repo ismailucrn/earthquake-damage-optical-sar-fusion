@@ -87,8 +87,9 @@ def gate_html(res: dict, clean: dict | None, condition: str) -> str:
         return "Model without a gate."
     bars = _gate_bar(clean["w_opt"], "Clean input") if clean is not None else ""
     bars += _gate_bar(res["w_opt"], condition)
+    check = "inputs look normal" if res["reason"] == "model_uncertain" else res["reason_text"]
     return (f"<div style='font-size:15px;font-weight:600'>Which sensor the gate trusts</div>{bars}"
-            f"<div style='font-size:14px;color:#374151;margin-top:4px'>Input check: {res['reason_text']}</div>")
+            f"<div style='font-size:14px;color:#374151;margin-top:4px'>Input check: {check}</div>")
 
 
 def make_runner(assessor: DamageAssessor, tiles_dir: Path):
