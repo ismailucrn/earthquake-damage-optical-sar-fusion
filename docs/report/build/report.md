@@ -297,8 +297,8 @@ and 15,000 instead of 5,000 training iterations (3 seeds). Temperature and thres
 | Full + optical fallback | 1 | 0.433 | 0.418 | 0.395 | 0.402 | 0.017 | 0.755 | 0.77 | 338 |
 | Full, 3-seed ensemble + optical fallback | 3 combined | 0.465 | 0.444 | 0.395 | 0.417 | 0.015 | 0.796 | 0.79 | 313 |
 | Full, evidence gate target | 3 | 0.439 | 0.421 | 0.358 | 0.410 | 0.018 | 0.816 | 0.76 | 347 |
-| Full, 15k iterations | 3 | 0.458 | 0.441 | 0.380 | 0.421 | 0.015 | 0.767 | 0.80 | – |
-| Two-branch + aug, 15k iterations | 3 | 0.456 | 0.438 | 0.380 | 0.403 | 0.014 | 0.797 | 0.78 | – |
+| Full, 15k iterations | 3 | 0.458 | 0.441 | 0.380 | 0.421 | 0.015 | 0.767 | 0.80 | 330 |
+| Two-branch + aug, 15k iterations | 3 | 0.456 | 0.438 | 0.380 | 0.403 | 0.014 | 0.797 | 0.78 | 351 |
 
 The last column is the number of destroyed buildings accepted as intact without a flag, summed over the six
 error-analysis conditions (mean over seeds where there are three).
@@ -447,6 +447,33 @@ follows the same order (typical, strong example, failure).
 
 ![Demo tiles (test split, full model, crops of 512 px). Rows 1–2: typical tile, clean and strong speckle. Rows 3–4: strong example, clean and strong speckle. Row 5: failure case. Blue = sent to a field team. Counts under each prediction are for the whole tile. Imagery: BRIGHT (optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0).](figures/examples.jpg){width=70%}
 
+**Learned abstention ("doubt"), added after the main study.** The top-probability rule cannot see that a confident
+*intact* sits on a tile whose SAR is missing, or that the gate has moved its weight to optical. We fitted a small
+logistic regression on **validation** buildings (all conditions pooled) that predicts whether a building's label is
+wrong from its calibrated probabilities, the tile's quality signals, the gate weight and the building area, with
+errors on damaged and destroyed buildings up-weighted. Its acceptance threshold is also set on clean val (80 %).
+Evaluated once on test for the long-trained models (§5.6), summed or averaged over all 15 conditions:
+
+| Model (seeds) | rule | coverage | missed destroyed, sum over 15 conditions | AURC destroyed (random) | caught @20 % |
+|---|---|---|---|---|---|
+| Full, 15k iterations (3) | top probability | 0.83 | 783 | 0.787 (0.724) | 0.77 |
+|  | doubt (val threshold) | 0.80 | 619 | 0.352 | 0.67 |
+|  | doubt (same coverage) | 0.83 | 708 | 0.352 | 0.67 |
+| Two-branch + aug, 15k iterations (3) | top probability | 0.83 | 813 | 0.800 (0.700) | 0.76 |
+|  | doubt (val threshold) | 0.80 | 624 | 0.303 | 0.67 |
+|  | doubt (same coverage) | 0.83 | 723 | 0.303 | 0.67 |
+
+At the **same coverage** the doubt score accepts fewer destroyed buildings as intact in every seed of both models
+(708 vs 783 for the
+full model), and it changes the destroyed-class AURC from **worse than random** (0.787
+vs a random reference of 0.724) to clearly better (0.352).
+The top-probability rule fails here because most destroyed buildings are misclassified *confidently*; the doubt
+score uses the evidence that they might be destroyed. The cost is that, at a fixed 20 % budget, it catches a
+smaller share of all misclassified destroyed buildings (0.67 vs
+0.77): it ranks the whole list better but is less sharp at the very top.
+The 5,000-iteration models were evaluated before per-building signals were stored, so this analysis covers the
+long-trained models only.
+
 ## 7. Limitations, conclusion, AI use
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
@@ -476,7 +503,8 @@ target or the optical fallback) are reported as such.
 met (0.441 vs 0.440). S2 consistent advantage on the corrupted grid: met against
 early fusion in all seeds (0.416–0.425 vs
 0.359–0.379), **not** met against the augmented ungated
-model. S3 destroyed-class AURC clearly better than random: **not met**. S4 lower ECE under corruption: met.
+model. S3 destroyed-class AURC clearly better than random: **not met** with the planned top-probability rule; met
+by the learned doubt score added afterwards (§6), which we report separately because it was not part of the plan. S4 lower ECE under corruption: met.
 S5 gate overhead below 10 %: met (4.1%).
 
 **Use of AI.** Claude (Anthropic) was used throughout as a coding and writing assistant: for discussing the

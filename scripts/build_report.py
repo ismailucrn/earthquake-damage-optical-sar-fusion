@@ -203,7 +203,13 @@ def doubt_context(results: Path) -> dict:
             continue
         out[name] = {"n": len(ds)}
         for rule in DOUBT_RULES:
-            out[name][rule] = {k: float(np.mean([d["summary"][rule][k] for d in ds])) for k in ds[0]["summary"][rule]}
+            out[name][rule] = {k.replace("@", "_"): float(np.mean([d["summary"][rule][k] for d in ds]))
+                               for k in ds[0]["summary"][rule]}
+        sels = [sel for x in sorted(results.glob(f"final_{name}_s[0-9]*")) if (sel := _load(x / "selective_test.json"))]
+        if sels:  # random abstention keeps the full-coverage risk: the reference for AURC
+            out[name]["random_AURC_destroyed"] = float(np.mean([np.nanmean([c["random_risk_destroyed"]
+                                                                            for c in sel["conditions"].values()])
+                                                                for sel in sels]))
         sm = [d["conditions"]["sar_missing"] for d in ds if "sar_missing" in d["conditions"]]
         if sm:
             out[name]["sar_missing"] = {r: float(np.mean([c[r]["missed_destroyed"] for c in sm])) for r in DOUBT_RULES}
@@ -212,7 +218,7 @@ def doubt_context(results: Path) -> dict:
 
 
 def table_doubt(dc: dict) -> list[str]:
-    rows = ["| Model (seeds) | rule | coverage | missed destroyed, sum over 15 conditions | AURC destroyed | caught @20 % |",
+    rows = ["| Model (seeds) | rule | coverage | missed destroyed, sum over 15 conditions | AURC destroyed (random) | caught @20 % |",
             "|---|---|---|---|---|---|"]
     lab = {"max_prob": "top probability", "doubt": "doubt (val threshold)", "doubt_matched": "doubt (same coverage)"}
     for name, mlab in DOUBT_MODELS:
@@ -221,8 +227,10 @@ def table_doubt(dc: dict) -> list[str]:
         for i, rule in enumerate(DOUBT_RULES):
             r = dc[name][rule]
             first = f"{mlab} ({dc[name]['n']})" if i == 0 else ""
+            rnd = dc[name].get("random_AURC_destroyed")
+            aurc = f"{r['mean_AURC_destroyed']:.3f}" + (f" ({rnd:.3f})" if rnd is not None and i == 0 else "")
             rows.append(f"| {first} | {lab[rule]} | {r['mean_coverage']:.2f} | {r['missed_destroyed_sum']:.0f} | "
-                        f"{r['mean_AURC_destroyed']:.3f} | {r['mean_caught@20']:.2f} |")
+                        f"{aurc} | {r['mean_caught_20']:.2f} |")
     return rows
 
 

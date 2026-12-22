@@ -365,6 +365,26 @@ follows the same order (typical, strong example, failure).
 
 ![Demo tiles (test split, full model, crops of 512 px). Rows 1–2: typical tile, clean and strong speckle. Rows 3–4: strong example, clean and strong speckle. Row 5: failure case. Blue = sent to a field team. Counts under each prediction are for the whole tile. Imagery: BRIGHT (optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0).](figures/examples.jpg){width=70%}
 
+**Learned abstention ("doubt"), added after the main study.** The top-probability rule cannot see that a confident
+*intact* sits on a tile whose SAR is missing, or that the gate has moved its weight to optical. We fitted a small
+logistic regression on **validation** buildings (all conditions pooled) that predicts whether a building's label is
+wrong from its calibrated probabilities, the tile's quality signals, the gate weight and the building area, with
+errors on damaged and destroyed buildings up-weighted. Its acceptance threshold is also set on clean val (80 %).
+Evaluated once on test for the long-trained models (§5.6), summed or averaged over all 15 conditions:
+
+{{table:doubt}}
+
+At the **same coverage** the doubt score accepts fewer destroyed buildings as intact in every seed of both models
+({{doubt.gated_long.doubt_matched.missed_destroyed_sum:.0f}} vs {{doubt.gated_long.max_prob.missed_destroyed_sum:.0f}} for the
+full model), and it changes the destroyed-class AURC from **worse than random** ({{doubt.gated_long.max_prob.mean_AURC_destroyed:.3f}}
+vs a random reference of {{doubt.gated_long.random_AURC_destroyed:.3f}}) to clearly better ({{doubt.gated_long.doubt.mean_AURC_destroyed:.3f}}).
+The top-probability rule fails here because most destroyed buildings are misclassified *confidently*; the doubt
+score uses the evidence that they might be destroyed. The cost is that, at a fixed 20 % budget, it catches a
+smaller share of all misclassified destroyed buildings ({{doubt.gated_long.doubt.mean_caught_20:.2f}} vs
+{{doubt.gated_long.max_prob.mean_caught_20:.2f}}): it ranks the whole list better but is less sharp at the very top.
+The 5,000-iteration models were evaluated before per-building signals were stored, so this analysis covers the
+long-trained models only.
+
 ## 7. Limitations, conclusion, AI use
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
@@ -394,7 +414,8 @@ target or the optical fallback) are reported as such.
 met ({{gated.clean:.3f}} vs {{baseline.clean:.3f}}). S2 consistent advantage on the corrupted grid: met against
 early fusion in all seeds ({{gated.corr_seeds_min:.3f}}–{{gated.corr_seeds_max:.3f}} vs
 {{baseline.corr_seeds_min:.3f}}–{{baseline.corr_seeds_max:.3f}}), **not** met against the augmented ungated
-model. S3 destroyed-class AURC clearly better than random: **not met**. S4 lower ECE under corruption: met.
+model. S3 destroyed-class AURC clearly better than random: **not met** with the planned top-probability rule; met
+by the learned doubt score added afterwards (§6), which we report separately because it was not part of the plan. S4 lower ECE under corruption: met.
 S5 gate overhead below 10 %: met ({{bench.gated.gate_share:.1%}}).
 
 **Use of AI.** Claude (Anthropic) was used throughout as a coding and writing assistant: for discussing the
