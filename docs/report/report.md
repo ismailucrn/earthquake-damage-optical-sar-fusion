@@ -42,7 +42,7 @@ decisions. Pre-event optical and post-event SAR differ on all four, and each dif
 
 | Criterion | Pre-event optical (Maxar) | Post-event SAR (Capella / Umbra) | Decision it forced |
 |---|---|---|---|
-| Structure | 3 channels, reflected colour and texture | 1 channel, backscatter amplitude, side-looking geometry (layover, shadow) | separate encoders and input normalisation (ImageNet statistics vs. training-set SAR statistics); a SAR-specific encoder variant (§5.6) |
+| Structure | 3 channels, reflected colour and texture | 1 channel, backscatter amplitude, side-looking geometry (layover, shadow) | separate encoders and input normalisation (ImageNet statistics vs. training-set SAR statistics); a speckle-aware SAR input pipeline (§4); a SAR-specific encoder variant (§5.6) |
 | Noise | clouds, haze, outdated scene | multiplicative speckle, misregistration | modality-specific corruptions and quality signals (ENL for speckle, edge alignment for shift, cloud and wrong-tile tests for optical) |
 | Sampling | passive sensor, daylight, other date | active microwave, day/night, through clouds | each input can be missing independently: missing-input flags, modality dropout, a gate that re-weights per tile |
 | Semantic role | *what was there*: building shape and type | *what happened*: the only post-event evidence of damage | unimodal baselines for both, abstention that reads which sensor failed |
@@ -86,6 +86,14 @@ learns implicit reliability scores for optical–SAR detection under missing mod
 **Abstention.** SHRUG-FM [6] lets single-sensor Earth-observation models abstain with explainable rules;
 Soft Dice Confidence [7] decides per image for segmentation. We decide per building, explain with the fusion
 gate's own signals, and *measure* whether the explanation is right by injecting known corruptions.
+**Cross-modal representation learning.** CROMA [8] pre-trains radar and optical encoders jointly with a
+contrastive loss between the two modalities plus masked reconstruction; DeCUR [9] splits each modality's
+embedding into a *common* part, aligned across modalities, and a *unique* part, kept decorrelated. Both
+assume that paired radar and optical images show the same scene at the same time, so their alignment
+target is "always agree". In our setting the pairs are pre- and post-event: they *should* disagree exactly
+where a building collapsed. We borrow DeCUR's common-embedding idea but make the alignment label-aware
+(agree on intact buildings, disagree on damaged ones) and use it as an auxiliary loss on a small model, not as
+large-scale pre-training, which our hardware does not allow.
 
 ### 2.1 Comparison with the nearest alternatives
 
@@ -96,6 +104,8 @@ gate's own signals, and *measure* whether the explanation is right by injecting 
 | ADSFNet [3] | pre optical + post SAR | no | attention weights, not reported per input quality | no | degraded inputs |
 | Middle fusion, Russo et al. [4] | SAR + optical + footprints | partly ("modality configurations") | no | no | per-tile reliability |
 | QDFNet [5] | optical + SAR (detection) | yes, missing modality | implicit learned quality | no | explicit, readable signals; damage task |
+| CROMA [8] | Sentinel-1 radar + Sentinel-2 optical, same date | no | no (joint representation) | no | pairs disagree after a disaster; damage task |
+| DeCUR [9] | two modalities incl. SAR–optical, same date | no | no | no | common part must *not* align on damaged buildings |
 | SHRUG-FM [6] | single sensor | OOD inputs | n/a (one sensor) | yes, rule-based reasons | two-sensor fusion; reasons checked against known faults |
 | **This work** | pre optical + post SAR + footprints | **yes: shift, speckle, missing, wrong tile, clouds** | **yes: per-tile w<sub>opt</sub>, w<sub>sar</sub>** | **yes: calibrated per building, with a reason and a block order** | — |
 
@@ -106,13 +116,17 @@ gate's own signals, and *measure* whether the explanation is right by injecting 
   and none tells the user when not to trust a prediction.
 - **What do we add?** A reliability gate on explicit quality signals that sets per-tile modality weights, and
   calibrated building-level abstention ("send a field team") with a reason derived from the same signals,
-  plus a block visiting order for the coordinator.
+  plus a block visiting order for the coordinator. We also change how the two modalities are represented and
+  how they interact: SAR goes through its own speckle-aware input pipeline (§4), and a label-aware
+  cross-modal loss aligns the two branches only where the scene has not changed.
 - **Why does this need two modalities?** SAR is the only post-event evidence but is speckled and fails in
   some acquisitions; optical gives the pre-event context but no damage. Deciding *which* to trust, and saying
   so, only exists when two sensors can disagree or fail independently.
 - **Which experiment tests it?** The unimodal comparison (I10) measures what each sensor contributes; the
   ablation (I11) separates gate, gate supervision and augmentation; the corruption grid (I12) tests
-  robustness; the reason-agreement analysis (§6) checks whether the explanations are right.
+  robustness; the reason-agreement analysis (§6) checks whether the explanations are right. The SAR pipeline
+  and the cross-modal loss are tested as added rows against the same full model, with 3 seeds each, on the
+  clean test set and the grid (§5.7), and the learned cross-modal similarity is read per damage class.
 
 ## 3. Data
 
@@ -124,6 +138,25 @@ mask (label > 0) is an extra input channel. Training uses random 512 crops with 
 evaluation uses full tiles. Buildings are the connected components of each damage class; a building's
 probability is the mean of its pixels. Licences: optical and labels CC-BY-NC-4.0, SAR CC-BY-4.0; no imagery is
 in the repository.
+
+**Per-modality preparation and representation.**
+
+| | Pre-event optical | Post-event SAR | Footprints |
+|---|---|---|---|
+| Source | Maxar Open Data, before 6 Feb 2023 | Capella Space / Umbra, after the event (BRIGHT) | BRIGHT labels (label > 0); in deployment OSM or cadastre |
+| As delivered | RGB GeoTIFF, uint8, 0.3–0.35 m, co-registered by BRIGHT | 1 band, uint8, resampled to the optical grid by BRIGHT | raster mask on the same grid |
+| Preparation | ImageNet mean/std | train-set mean/std (46.4 / 39.1); optional speckle-aware channels: log amplitude, Lee filter, local coefficient of variation, ratio-of-averages edges (§4) | none |
+| Representation | ResNet-34 (ImageNet), 3 + 1 channels | own ResNet-34 (1 or 5 + 1 channels), or EfficientNet-B2 (§5.6) | extra channel to both encoders |
+| Role | what was there: building shape, type, surroundings | what happened: the only damage evidence | where to classify |
+| Quality signals | missing flag, cloud/conflict via edge correlation | ENL (speckle), missing flag, shift via edge correlation | — |
+
+**Training vs. deployment inputs.** At deployment the system needs only the pre-event optical tile, the
+post-event SAR tile and building footprints. Training additionally uses the damage labels (segmentation loss,
+cross-modal loss) and the *known* synthetic corruptions (gate supervision); validation labels fix the
+temperature, the abstention threshold, the reason thresholds and the learned doubt score (§6). Two gaps
+remain. (i) BRIGHT footprints come from the label masks, so they are exact; OSM or cadastre outlines can be
+outdated or shifted, which our evaluation does not test. (ii) BRIGHT's pairs are already co-registered; real
+registration errors are only simulated by our shift corruption.
 
 **Access and ethics.** BRIGHT is openly available (Zenodo 14619797; Hugging Face mirror `Kullervo/BRIGHT`,
 downloaded at a pinned revision) for non-commercial research. The imagery shows private buildings at
@@ -144,10 +177,26 @@ earlier augmented runs).
 scale the features are fused as F = w<sub>opt</sub> · F<sub>opt</sub> + w<sub>sar</sub> · F<sub>sar</sub> and
 passed to one shared decoder. The ungated ablation fixes w = (0.5, 0.5).
 
-![Architecture. Each modality has its own ResNet-34 encoder (both also see the footprint mask). The gate
+![Architecture. Each modality has its own input pipeline and encoder (both also see the footprint mask); SAR can get speckle-aware channels and its own encoder architecture, and a training-only cross-modal loss links the two branches. The gate
 turns six quality signals and pooled deepest features into per-tile weights that fuse the encoders at every
 scale; one decoder predicts damage per pixel, which is averaged per building, temperature-scaled and either
 accepted or sent to a field team with a reason.](figures/architecture.png)
+
+**SAR-specific input pipeline.** SAR is a coherent measurement with *multiplicative* speckle: the local
+standard deviation grows with the backscatter, so difference-based image operators designed for optical images
+respond to bright areas rather than to structure. In the `sar` variants the SAR branch therefore receives,
+besides the normalised amplitude, four channels computed inside the model from the (possibly corrupted) input
+over 7 × 7 windows: log amplitude (multiplicative → additive noise), a Lee-filtered amplitude [10] whose noise
+level is estimated per tile from its most homogeneous windows, the local coefficient of variation (texture;
+rubble is rough), and the ratio-of-averages edge strength [11], a constant-false-alarm edge detector for
+speckled images. A BatchNorm without affine parameters standardises them with training statistics. The optical
+branch keeps RGB with ImageNet statistics. These channels are fixed, not learned.
+
+**Label-aware cross-modal alignment.** In the `xm` variant, small heads (two 1 × 1 convolutions) map each
+branch's scale-4 features to a 128-d *common* embedding. On clean training samples a loss
+(weight 0.2) pulls the optical and SAR embeddings together inside intact footprints (1 − cos) and pushes them
+below cos = 0.3 inside damaged and destroyed footprints. The heads are used only for this loss and for
+analysis; prediction still goes through the fused encoder features.
 
 **Reliability gate.** Six cheap signals per tile: edge-map normalised cross-correlation between optical and
 SAR at zero shift, its peak over shifts up to 16 px and the peak's offset (alignment); the log equivalent
@@ -170,6 +219,13 @@ tile's signals, with thresholds set at the 5 % tails of clean validation tiles: 
 misalignment (peak offset high and zero-shift correlation low) → high speckle → optical conflict (low
 correlation at any shift) → otherwise "model uncertain". Buildings are also aggregated into 256 px blocks,
 ranked by Σ P(destroyed) × area, to give the coordinator a visiting order.
+
+**What is fixed and what learns.** Learned: both encoders (fine-tuned from ImageNet), the 1 × 1
+projections of a heterogeneous SAR encoder, the gate MLP, the shared decoder and, in `xm`, the common-embedding
+heads. Fixed: the SAR feature maps and quality signals (hand-designed), and the post-hoc parts fitted on
+validation (temperature, abstention threshold, reason thresholds, doubt score). Information is *aligned*
+only by BRIGHT's co-registration (we measure, not correct, misalignment) and, in `xm`, in the common
+embedding; it is *combined* at all five encoder scales by the gate's weighted sum.
 
 **Training.** AdamW, cosine schedule with warm-up, AMP, ~5,000 iterations, batch 8, on Kaggle T4 GPUs.
 Three seeds for the four key models, one for the other ablation rows. All configs are in `configs/final/`.
@@ -482,3 +538,11 @@ modalities: a dynamic quality-aware fusion framework. arXiv:2512.22447.
 for Earth observation. arXiv:2511.10370.
 [7] B. L. C. Borges, B. M. Pacheco, D. Silva. Soft Dice Confidence: a near-optimal confidence estimator for
 selective prediction in semantic segmentation. arXiv:2402.10665.
+[8] A. Fuller, K. Millard, J. R. Green. CROMA: remote sensing representations with contrastive radar-optical
+masked autoencoders. *NeurIPS* 2023. arXiv:2311.00566.
+[9] Y. Wang, C. M. Albrecht, N. A. A. Braham, C. Liu, Z. Xiong, X. X. Zhu. Decoupling common and unique
+representations for multimodal self-supervised learning. *ECCV* 2024. arXiv:2309.05300.
+[10] J.-S. Lee. Digital image enhancement and noise filtering by use of local statistics. *IEEE TPAMI* 2(2):165–168, 1980.
+[11] R. Touzi, A. Lopes, P. Bousquet. A statistical and geometrical edge detector for SAR images. *IEEE TGRS*
+26(6):764–773, 1988.
+[12] S. Kornblith, M. Norouzi, H. Lee, G. Hinton. Similarity of neural network representations revisited. *ICML* 2019.

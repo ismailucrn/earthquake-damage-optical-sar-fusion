@@ -39,18 +39,22 @@ def main() -> None:
                                      linestyle=ls, shrinkA=2, shrinkB=2))
 
     # inputs
-    box(1, 32, 15, 10, "Pre-event optical\n(Maxar RGB)", "input")
-    box(1, 4, 15, 10, "Post-event SAR\n(Capella / Umbra)", "input")
+    box(1, 32, 15, 10, "Pre-event optical\n(Maxar RGB)\nImageNet statistics", "input", size=7.6)
+    box(1, 4, 15, 10, "Post-event SAR\n(Capella / Umbra)\nspeckle-aware channels:\nlog · Lee · CV · ROA", "input", size=7.0)
     ax.text(8.5, 23, "+ building footprint\nmask (OSM / cadastre)\nas an extra channel\nof both encoders",
             ha="center", va="center", fontsize=7, color=INK2, linespacing=1.3)
     # encoders and quality signals
     box(22, 32, 16, 10, "Optical encoder\nResNet-34", "model")
-    box(22, 4, 16, 10, "SAR encoder\nResNet-34", "model")
+    box(22, 4, 16, 10, "SAR encoder\nResNet-34 or\nEfficientNet-B2", "model", size=7.8)
     box(22, 18, 16, 10, "Quality signals\nalignment · speckle (ENL)\nmissing flags", "gate", size=7.2)
     arrow((16.5, 37), (21.5, 37))
     arrow((16.5, 9), (21.5, 9))
     arrow((16.5, 33), (21.5, 26), color=ACCENT["gate"])
     arrow((16.5, 13), (21.5, 20), color=ACCENT["gate"])
+    # training-only cross-modal loss between the two encoders (common embeddings)
+    ax.plot([38.6, 41, 41, 38.6], [35, 35, 11, 11], color=ACCENT["input"], lw=1.1, ls="--")
+    ax.text(41.6, 2.2, "training only: cross-modal loss\n(agree on intact, differ on damaged)",
+            fontsize=6.3, color=ACCENT["input"], ha="left", va="center", linespacing=1.2)
     # gate
     box(44, 18, 13, 10, "Reliability gate\nMLP → softmax\n(w_opt, w_sar)", "gate", size=7.6)
     arrow((38.5, 23), (43.5, 23), color=ACCENT["gate"])
