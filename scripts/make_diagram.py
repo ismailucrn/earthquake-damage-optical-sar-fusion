@@ -15,6 +15,8 @@ ACCENT = {"input": "#257de0", "model": "#666666", "gate": "#f2a600", "out": "#00
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="docs/report/figures/architecture.png")
+    ap.add_argument("--sar-encoder", default="ResNet-34 or\nEfficientNet-B2",
+                    help="text in the SAR encoder box (the slides show only the main model's EfficientNet-B2)")
     args = ap.parse_args()
     import matplotlib
 
@@ -45,7 +47,7 @@ def main() -> None:
             ha="center", va="center", fontsize=7, color=INK2, linespacing=1.3)
     # encoders and quality signals
     box(22, 32, 16, 10, "Optical encoder\nResNet-34", "model")
-    box(22, 4, 16, 10, "SAR encoder\nResNet-34 or\nEfficientNet-B2", "model", size=7.8)
+    box(22, 4, 16, 10, f"SAR encoder\n{args.sar_encoder}", "model", size=7.8)
     box(22, 18, 16, 10, "Quality signals\nalignment · speckle (ENL)\nmissing flags", "gate", size=7.2)
     arrow((16.5, 37), (21.5, 37))
     arrow((16.5, 9), (21.5, 9))
