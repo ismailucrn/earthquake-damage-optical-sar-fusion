@@ -30,7 +30,7 @@ INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
 NEUTRAL = "#9c9c9c"
 SHORT = {
     "baseline": "Early fusion", "sar_only": "SAR only", "two_branch_aug": "Two-branch + aug",
-    "gated": "Gated (full)", "gated_nosup": "Gated, no gate sup.", "gated_v2": "Gated (full)",
+    "gated": "Gated (full)", "gated_nosup": "Gated, no gate sup. (R34 SAR)", "gated_v2": "Gated (full)",
     "two_branch_aug_v2": "Two-branch + aug", "gated_v2_nosup": "Gated, no gate sup.",
 }
 SHIFT = [("clean", 0), ("sar_shift_2", 2), ("sar_shift_4", 4), ("sar_shift_8", 8), ("sar_shift_16", 16)]

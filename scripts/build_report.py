@@ -26,24 +26,48 @@ REPORT = ROOT / "docs/report"
 PDF_NAME = "Ucuran_YZM5110_Practical.pdf"
 EA_CONDS = [("clean", "Clean"), ("sar_shift_8", "SAR shift 8 px"), ("sar_speckle_L1", "Speckle L=1"),
             ("optical_missing", "Optical missing"), ("optical_swap", "Optical wrong tile"), ("sar_missing", "SAR missing")]
-EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gated + aug, no gate sup."),
-             ("final_two_branch_aug_s0", "Two-branch fixed 0.5 + aug"), ("final_baseline_aug_s0", "Early fusion + aug"),
+# The main model uses a SAR-specific encoder (EfficientNet-B2, runs final_*_het_*). results_view() maps it to the
+# names the report uses ("gated", "two_branch_aug") and the earlier ResNet-34/ResNet-34 runs to "*_r34".
+MAIN_SWAP = {"gated": "gated_het", "two_branch_aug": "two_branch_aug_het"}
+
+
+def results_view(results: Path, view: Path) -> Path:
+    """A directory of symlinks: results as they are, with the main-model names re-pointed (see MAIN_SWAP)."""
+    if view.exists():
+        shutil.rmtree(view)
+    view.mkdir(parents=True)
+    pat = re.compile(r"final_(.+)_s(\d+)$")
+    for item in results.iterdir():
+        m = pat.match(item.name)
+        name, seed = (m.group(1), m.group(2)) if m else (None, None)
+        target = item.name
+        if name in MAIN_SWAP:
+            target = f"final_{name}_r34_s{seed}"
+        (view / target).symlink_to(item.resolve())
+        if name in MAIN_SWAP.values():
+            main = next(k for k, v in MAIN_SWAP.items() if v == name)
+            (view / f"final_{main}_s{seed}").symlink_to(item.resolve())
+    return view
+
+
+EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_r34_s0", "Full design, R34 SAR (previous main)"), ("final_gated_nosup_s0", "Gated + aug, no gate sup. (R34 SAR)"),
+             ("final_two_branch_aug_s0", "Two-branch fixed 0.5 + aug (EffNet-B2 SAR)"), ("final_baseline_aug_s0", "Early fusion + aug"),
              ("final_sar_only_s0", "SAR only"), ("final_baseline_s0", "Early fusion (no aug)")]
 # models with error analysis on all seeds: same-augmentation comparison averaged over seeds
-EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup."),
-                  ("two_branch_aug", "Two-branch fixed 0.5 + aug"), ("gated_ev", "Full, evidence gate target"),
-                  ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR EfficientNet-B2"),
-                  ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
+EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup. (R34 SAR)"),
+                  ("two_branch_aug", "Two-branch fixed 0.5 + aug (EffNet-B2 SAR)"), ("gated_ev", "Full, evidence gate target (R34 SAR)"),
+                  ("gated_r34", "Full design, R34 SAR (previous main)"), ("two_branch_aug_r34", "Two-branch + aug, R34 SAR"),
+                  ("gated_sar", "R34 SAR + speckle-aware SAR input"), ("gated_sar_xm", "R34 SAR + SAR input + cross-modal loss")]
 # extra methods (section 5.5): test-time combinations of trained runs, the evidence gate target, longer training
-EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed ensemble"),
-                ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble"),
-                ("gated_fb", "Full + optical fallback"), ("gated_ens_fb", "Full, 3-seed ensemble + optical fallback"),
-                ("gated_ev", "Full, evidence gate target"), ("gated_long", "Full, 15k iterations"),
-                ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
-                ("gated_bld_long", "Full, 15k + building loss"), ("two_branch_aug_bld_long", "Two-branch + aug, 15k + building loss"),
-                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble"),
-                ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR branch EfficientNet-B2"),
-                ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
+EXTRA_MODELS = [("gated_tta", "Full + flip TTA (R34 SAR)"), ("gated_ens", "Full, 3-seed ensemble (R34 SAR)"),
+                ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble (R34 SAR)"),
+                ("gated_fb", "Full + optical fallback (R34 SAR)"), ("gated_ens_fb", "Full, 3-seed ensemble + optical fallback (R34 SAR)"),
+                ("gated_ev", "Full, evidence gate target (R34 SAR)"), ("gated_long", "Full, 15k iterations (R34 SAR)"),
+                ("two_branch_aug_long", "Two-branch + aug, 15k iterations (R34 SAR)"),
+                ("gated_bld_long", "Full, 15k + building loss (R34 SAR)"), ("two_branch_aug_bld_long", "Two-branch + aug, 15k + building loss (R34 SAR)"),
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble (R34 SAR)"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble (R34 SAR)"),
+                ("gated_r34", "Full design, R34 SAR (previous main)"), ("two_branch_aug_r34", "Two-branch + aug, R34 SAR"),
+                ("gated_sar", "R34 SAR + speckle-aware SAR input"), ("gated_sar_xm", "R34 SAR + SAR input + cross-modal loss")]
 
 
 def _load(p: Path):
@@ -86,7 +110,7 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
         ctx["val"][name] = {"clean": g["clean"]["pixel"]["mIoU"],
                             "corr": float(np.mean([v["pixel"]["mIoU"] for k, v in g.items() if k != "clean"]))}
     ctx["s0"] = {}  # seed-0 numbers of single models, the fair reference for 1-seed extras (TTA, long training)
-    for name in ("gated", "two_branch_aug", "gated_long", "two_branch_aug_long"):
+    for name in ("gated", "two_branch_aug", "gated_r34", "two_branch_aug_r34", "gated_long", "two_branch_aug_long"):
         g = _load(results / f"final_{name}_s0" / f"grid_{split}.json")
         t = _load(results / f"final_{name}_s0" / "train_summary.json") or {}
         if g:
@@ -101,7 +125,7 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
     ctx["val_best_corr"] = max(ctx["val"], key=lambda n: ctx["val"][n]["corr"]) if ctx["val"] else ""
     # per-seed corrupted means of the key models (for the S2 criterion)
     for name in ("baseline", "gated", "two_branch_aug", "gated_nosup", "gated_long", "two_branch_aug_long",
-                 "gated_het", "two_branch_aug_het", "gated_sar", "gated_sar_xm"):
+                 "gated_r34", "two_branch_aug_r34", "gated_sar", "gated_sar_xm"):
         vals = []
         for dd in sorted(results.glob(f"final_{name}_s[0-9]*")):
             g = _load(dd / f"grid_{split}.json")
@@ -114,6 +138,10 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
     for extra_bench in ("benchmark_het_t4.json", "benchmark_sar_t4.json"):  # later runs: add models not yet listed
         for b in _load(results / extra_bench) or []:
             ctx["bench"].setdefault(Path(b["model"]).name, b)
+    for main, het in MAIN_SWAP.items():  # main model names point at the EfficientNet-B2 SAR runs (see results_view)
+        if het in ctx["bench"] and main in ctx["bench"]:
+            ctx["bench"][f"{main}_r34"] = ctx["bench"][main]
+            ctx["bench"][main] = ctx["bench"].pop(het)
     # representation analyses of the SAR-pipeline round
     ctx["sardata"] = _load(results / "sar_data_check.json") or {}
     rep_val = _load(results / "representation_val.json") or {}
@@ -194,9 +222,11 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
     head = ("| Method | seeds | clean mIoU | mean of 14 corruptions | SAR missing | speckle L=1 | ECE (corr.) | "
             "AURC destroyed | caught @20 % | IoU damaged / destroyed | missed destroyed (sum) |")
     rows = [head, "|" + "---|" * 11]
-    ref = [("optical_only", "Optical only (reference)"), ("two_branch_aug", "Two-branch + aug (reference)"),
-           ("gated", "**Full model (reference)**")]
-    for name, lab in ref + EXTRA_MODELS:
+    ref = [("optical_only", "Optical only (reference)"), ("two_branch_aug", "Two-branch + aug, EffNet-B2 SAR (reference)"),
+           ("gated", "**Full model, EffNet-B2 SAR (reference)**"), ("two_branch_aug_r34", "Two-branch + aug, R34 SAR (reference for R34 rows)"),
+           ("gated_r34", "Full design, R34 SAR (reference for R34 rows)")]
+    seen = {n for n, _ in ref}
+    for name, lab in ref + [(n, lab) for n, lab in EXTRA_MODELS if n not in seen]:
         r = runs.get(name) or extra.get(name)
         if not r:
             continue
@@ -217,10 +247,10 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
     return rows
 
 
-DOUBT_MODELS = [("gated", "**Full model**"), ("two_branch_aug", "Two-branch + aug"),
-                ("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
-                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("gated_het", "Full, SAR branch EfficientNet-B2"),
-                ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
+DOUBT_MODELS = [("gated", "**Full model**"), ("two_branch_aug", "Two-branch + aug (EffNet-B2 SAR)"),
+                ("gated_long", "Full, 15k iterations (R34 SAR)"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations (R34 SAR)"),
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble (R34 SAR)"), ("gated_r34", "Full design, R34 SAR (previous main)"),
+                ("gated_sar", "R34 SAR + speckle-aware SAR input"), ("gated_sar_xm", "R34 SAR + SAR input + cross-modal loss")]
 DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
 
 
@@ -404,9 +434,15 @@ def main() -> None:
     ap.add_argument("--pdf", action="store_true")
     ap.add_argument("--student-id", default="", help="printed on page 1 of the submitted PDF only")
     ap.add_argument("--pdf-name", default=PDF_NAME)
+    ap.add_argument("--figures", action="store_true", help="also regenerate the result figures (make_figures.py)")
     ap.add_argument("--build-dir", default=str(REPORT / "build"), help="where the rendered markdown/HTML go")
     args = ap.parse_args()
-    ctx, extra = build_context(Path(args.results), args.split)
+    view = results_view(Path(args.results), Path(args.build_dir) / "results_view")
+    if args.figures:
+        for split in ("val", "test"):
+            subprocess.run(["python", str(ROOT / "scripts/make_figures.py"), "--results", str(view), "--final",
+                            "--split", split, "--out", str(REPORT / "figures")], check=True)
+    ctx, extra = build_context(view, args.split)
     ctx["student_id"] = f" ({args.student_id})" if args.student_id else ""
     md = render(Path(args.src).read_text(), ctx, extra)
     build = Path(args.build_dir)

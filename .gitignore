@@ -25,3 +25,4 @@ results/**/*.npz
 demo/
 docs/report/build/*.html
 small_example/
+docs/report/build/results_view/

@@ -12,13 +12,19 @@ from pathlib import Path
 
 import numpy as np
 
-FINAL_ORDER = ["baseline", "sar_only", "optical_only", "two_branch", "gated_noaug", "baseline_aug", "two_branch_aug",
-               "gated_nosup", "gated"]
+FINAL_ORDER = ["baseline", "sar_only", "optical_only", "two_branch", "gated_noaug", "baseline_aug", "two_branch_aug_r34",
+               "gated_nosup", "gated_r34", "two_branch_aug", "gated"]
+# Since 22 Dec the main model uses a SAR-specific encoder (EfficientNet-B2); build_report.py maps
+# gated -> final_gated_het_*, two_branch_aug -> final_two_branch_aug_het_*, and the ResNet-34/ResNet-34
+# runs to *_r34. The ablation rows that were only run with ResNet-34 for SAR say so.
 FINAL_LABEL = {
     "baseline": "Early fusion (I9)", "sar_only": "SAR only", "optical_only": "Optical only",
-    "two_branch": "Two-branch, fixed 0.5", "gated_noaug": "Gated, no aug", "baseline_aug": "Early fusion + aug",
-    "two_branch_aug": "Two-branch fixed 0.5 + aug", "gated_nosup": "Gated + aug, no gate supervision",
-    "gated": "**Full: gated + aug + gate supervision**",
+    "two_branch": "Two-branch, fixed 0.5 (R34 SAR)", "gated_noaug": "Gated, no aug (R34 SAR)",
+    "baseline_aug": "Early fusion + aug",
+    "two_branch_aug_r34": "Two-branch fixed 0.5 + aug (R34 SAR)", "gated_nosup": "Gated + aug, no gate sup. (R34 SAR)",
+    "gated_r34": "Full design, R34 SAR (previous main)",
+    "two_branch_aug": "Two-branch fixed 0.5 + aug (EffNet-B2 SAR)",
+    "gated": "**Full: gated + aug + gate sup. (EffNet-B2 SAR)**",
 }
 ORDER = ["baseline", "sar_only", "optical_only", "two_branch", "gated_noaug", "baseline_aug", "two_branch_aug",
          "gated", "baseline_aug_v2", "two_branch_aug_v2", "gated_v2_nosup", "gated_v2"]
