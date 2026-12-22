@@ -32,7 +32,8 @@ EA_MODELS = [("final_gated_s0", "**Full model**"), ("final_gated_nosup_s0", "Gat
 # models with error analysis on all seeds: same-augmentation comparison averaged over seeds
 EA_SEED_MODELS = [("gated", "**Full model**"), ("gated_nosup", "Gated + aug, no gate sup."),
                   ("two_branch_aug", "Two-branch fixed 0.5 + aug"), ("gated_ev", "Full, evidence gate target"),
-                  ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR EfficientNet-B2")]
+                  ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR EfficientNet-B2"),
+                  ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
 # extra methods (section 5.5): test-time combinations of trained runs, the evidence gate target, longer training
 EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed ensemble"),
                 ("two_branch_aug_ens", "Two-branch + aug, 3-seed ensemble"),
@@ -41,7 +42,8 @@ EXTRA_MODELS = [("gated_tta", "Full + flip TTA"), ("gated_ens", "Full, 3-seed en
                 ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
                 ("gated_bld_long", "Full, 15k + building loss"), ("two_branch_aug_bld_long", "Two-branch + aug, 15k + building loss"),
                 ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("two_branch_aug_long_ens", "Two-branch + aug, 15k, 3-seed ensemble"),
-                ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR branch EfficientNet-B2")]
+                ("gated_het", "Full, SAR branch EfficientNet-B2"), ("two_branch_aug_het", "Two-branch + aug, SAR branch EfficientNet-B2"),
+                ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
 
 
 def _load(p: Path):
@@ -98,7 +100,8 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
             ctx[name]["best_iter_min"], ctx[name]["best_iter_max"] = f"{min(its):,}", f"{max(its):,}"
     ctx["val_best_corr"] = max(ctx["val"], key=lambda n: ctx["val"][n]["corr"]) if ctx["val"] else ""
     # per-seed corrupted means of the key models (for the S2 criterion)
-    for name in ("baseline", "gated", "two_branch_aug", "gated_nosup", "gated_long", "two_branch_aug_long"):
+    for name in ("baseline", "gated", "two_branch_aug", "gated_nosup", "gated_long", "two_branch_aug_long",
+                 "gated_het", "two_branch_aug_het", "gated_sar", "gated_sar_xm"):
         vals = []
         for dd in sorted(results.glob(f"final_{name}_s*")):
             g = _load(dd / f"grid_{split}.json")
@@ -108,6 +111,23 @@ def build_context(results: Path, split: str) -> tuple[dict, dict]:
             ctx[name]["corr_seeds_min"], ctx[name]["corr_seeds_max"] = min(vals), max(vals)
     bench = _load(results / "benchmark_t4.json") or []
     ctx["bench"] = {Path(b["model"]).name: b for b in bench}
+    for extra_bench in ("benchmark_het_t4.json", "benchmark_sar_t4.json"):  # later runs: add models not yet listed
+        for b in _load(results / extra_bench) or []:
+            ctx["bench"].setdefault(Path(b["model"]).name, b)
+    # representation analyses of the SAR-pipeline round
+    ctx["sardata"] = _load(results / "sar_data_check.json") or {}
+    rep_val = _load(results / "representation_val.json") or {}
+    ctx["cka"] = {k.removeprefix("final_"): {"scales": v, "mean": float(np.mean(v)), "deep": v[-1]}
+                  for k, v in rep_val.get("opt_vs_sar", {}).items()}
+    ctx["cka_pairs"] = {k.split(":")[0].removeprefix("final_").rsplit("_s", 1)[0]:
+                        {b: {"scales": v, "mean": float(np.mean(v)), "deep": v[-1]} for b, v in d.items()}
+                        for k, d in rep_val.get("pairs", {}).items()}
+    xm = [_load(d / f"cross_modal_{split}.json") for d in sorted(results.glob("final_gated_sar_xm_s*"))]
+    xm = [x for x in xm if x]
+    if xm:
+        ctx["xm"] = {cond: {c: float(np.mean([x[cond][c] for x in xm if x[cond][c] is not None]))
+                            for c in ("intact", "damaged", "destroyed")} for cond in xm[0]}
+        ctx["xm"]["seeds"] = len(xm)
     ea = {}
     for run, _ in EA_MODELS:
         e = _load(results / run / f"error_analysis_{split}.json")
@@ -199,7 +219,8 @@ def table_extra(runs: dict, extra: dict, eas: dict) -> list[str]:
 
 DOUBT_MODELS = [("gated", "**Full model**"), ("two_branch_aug", "Two-branch + aug"),
                 ("gated_long", "Full, 15k iterations"), ("two_branch_aug_long", "Two-branch + aug, 15k iterations"),
-                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("gated_het", "Full, SAR branch EfficientNet-B2")]
+                ("gated_long_ens", "Full, 15k, 3-seed ensemble"), ("gated_het", "Full, SAR branch EfficientNet-B2"),
+                ("gated_sar", "Full, speckle-aware SAR input"), ("gated_sar_xm", "Full, SAR input + cross-modal loss")]
 DOUBT_RULES = ("max_prob", "doubt", "doubt_matched")
 
 
@@ -305,7 +326,7 @@ def table_categories(ea: dict) -> list[str]:
 def table_benchmark(bench: dict, runs: dict) -> list[str]:
     rows = ["| Model | params (M) | ms / 1024² tile (T4, AMP) | peak memory (MB) | gate share |", "|---|---|---|---|---|"]
     for key, b in bench.items():
-        lab = mt.FINAL_LABEL.get(key, key)
+        lab = mt.FINAL_LABEL.get(key) or dict(EXTRA_MODELS).get(key, key)
         share = f"{100 * b['gate_share']:.1f} %" if "gate_share" in b else "–"
         rows.append(f"| {lab} | {b['params_M']:.1f} | {b['ms_per_tile']:.0f} | {b['peak_mem_MB']:.0f} | {share} |")
     return rows
