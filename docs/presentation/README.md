@@ -4,7 +4,7 @@ Images for the project presentation, made with the main model (`final_gated_het`
 `turkey-earthquake_00000918`. The tile is never used in training. It was **hand-picked as a good case**
 (`scripts/pick_demo_tiles.py`), so it is not representative; the overall test numbers are in the report.
 
-- `demo_screens/`: full-page screenshots of the Gradio demo (strong speckle, SAR missing, wrong optical tile).
+- `demo_screens/`: full-page screenshots of the Gradio demo (clean, strong speckle, wrong optical tile).
 - `demo_tile/`: five crops of the same 600 x 600 px region (rows 424-1023, columns 362-961):
   `optical_clean`, `sar_clean`, `truth_on_optical`, `model_clean`, `model_speckle_L1` (strong speckle, L = 1).
 
