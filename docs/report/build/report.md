@@ -7,8 +7,8 @@ YZM5110 Multimodal Learning · Practical Project<br>
 </div>
 
 <div class="repobox">
-<b>Repository:</b> <code>https://github.com/ismailucrn/yzm5110-practical</code><br>
-Submitted version: tag <code>v1.1-submission</code>
+<b>Repository:</b> <code>https://github.com/ismailucrn/earthquake-damage-optical-sar-fusion</code><br>
+Submitted version: tag <code>v1.2-submission</code>
 </div>
 
 ::: {.abstract}

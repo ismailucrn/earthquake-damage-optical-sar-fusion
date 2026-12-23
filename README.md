@@ -2,6 +2,8 @@
 
 YZM5110 Multimodal Learning, Practical Project (Ismail Uçuran, December 2026).
 
+Repository: https://github.com/ismailucrn/earthquake-damage-optical-sar-fusion (submitted version: tag `v1.2-submission`).
+
 Building damage after the February 2023 earthquakes in Türkiye, from a **pre-event optical** image and a
 **post-event SAR** image (BRIGHT dataset, Türkiye subset), with building footprints known. A two-branch UNet
 gives each sensor its own encoder (ResNet-34 for optical, EfficientNet-B2 for SAR; main config
