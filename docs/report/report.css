@@ -1,14 +1,38 @@
-body { font-family: "DejaVu Serif", Georgia, serif; font-size: 10.5pt; line-height: 1.42; color: #191919; max-width: none; margin: 0; }
-h1 { font-family: "DejaVu Sans", sans-serif; font-size: 17pt; margin: 0 0 4pt; }
-h2 { font-family: "DejaVu Sans", sans-serif; font-size: 13pt; margin: 16pt 0 5pt; border-bottom: 1px solid #ddd; padding-bottom: 2pt; }
-h3 { font-family: "DejaVu Sans", sans-serif; font-size: 11pt; margin: 11pt 0 4pt; }
-p { margin: 0 0 6pt; text-align: justify; }
-table { border-collapse: collapse; font-family: "DejaVu Sans", sans-serif; font-size: 7.6pt; margin: 6pt 0 10pt; width: 100%; page-break-inside: avoid; }
-th, td { border-bottom: 1px solid #e3e3e3; padding: 2.5pt 4pt; text-align: left; }
-th { border-bottom: 1.5px solid #999; }
+/* LaTeX "article" look: Latin Modern (fonts-lmodern / CMU fall back to a serif), centred title block,
+   boxed repository line, indented abstract, numbered run-in style sections, booktabs-like tables. */
+body { font-family: "Latin Modern Roman", "LM Roman 10", "CMU Serif", "Computer Modern", "Times New Roman", serif;
+       font-size: 10.5pt; line-height: 1.32; color: #000; max-width: none; margin: 0; hyphens: auto;
+       counter-reset: figure; }
+h1, h2, h3 { font-family: inherit; color: #000; font-weight: bold; }
+h1 { font-size: 17pt; font-weight: normal; text-align: center; line-height: 1.2; margin: 6pt 8% 12pt; }
+.authors { text-align: center; font-size: 11pt; line-height: 1.45; margin: 0 0 12pt; }
+.repobox { border: 0.8pt solid #000; width: fit-content; margin: 0 auto 16pt; padding: 3pt 10pt; text-align: center;
+           font-size: 9.5pt; line-height: 1.35; }
+.repobox code { font-size: 9.5pt; }
+.abstract { margin: 0 7% 14pt; font-size: 9.5pt; line-height: 1.3; }
+.abstract p { text-indent: 0; }
+.abstract-title { text-align: center; font-weight: bold; font-size: 10pt; margin: 0 0 4pt; }
+h2 { font-size: 13pt; margin: 18pt 0 6pt; }
+h3 { font-size: 11pt; margin: 12pt 0 4pt; }
+p { margin: 0 0 5pt; text-align: justify; }
+a { color: #000; text-decoration: none; }
+ul, ol { margin: 3pt 0 6pt; padding-left: 20pt; }
+li { margin-bottom: 2pt; text-align: justify; }
+code { font-family: "Latin Modern Mono", "LM Mono 10", "CMU Typewriter Text", "Courier New", monospace; font-size: 9.5pt; }
+table { border-collapse: collapse; font-size: 8.6pt; line-height: 1.25; margin: 8pt auto 12pt; width: 100%;
+        border-top: 1.2pt solid #000; border-bottom: 1.2pt solid #000; page-break-inside: avoid; }
+thead th { border-bottom: 0.6pt solid #000; }
+th, td { border: none; padding: 2pt 5pt; text-align: left; vertical-align: top; }
+th { font-weight: bold; }
 img { max-width: 100%; display: block; margin: 6pt auto 2pt; page-break-inside: avoid; }
-figure { margin: 6pt 0 10pt; page-break-inside: avoid; }
-figcaption, .caption { font-size: 8.5pt; color: #555; text-align: center; }
-code { font-size: 8.8pt; }
-.meta { font-family: "DejaVu Sans", sans-serif; font-size: 9pt; color: #444; margin-bottom: 10pt; }
-blockquote { margin: 6pt 0; padding: 4pt 10pt; border-left: 3px solid #257de0; background: #f5f8fd; }
+figure { margin: 8pt 0 12pt; page-break-inside: avoid; counter-increment: figure; }
+figcaption, .caption { font-size: 9pt; text-align: justify; margin: 4pt 6% 0; color: #000; }
+figcaption::before { content: "Figure " counter(figure) ": "; font-weight: bold; }
+blockquote { margin: 6pt 6%; padding: 0; border: none; background: none; font-size: 9.5pt; }
+sub, sup { font-size: 75%; }
+.authors p, .repobox p, .abstract-title { text-align: center; margin: 0; }
+col { width: auto !important; }
+td:first-child, th:first-child { min-width: 9em; }
+.refs p { padding-left: 2.2em; text-indent: -2.2em; text-align: left; font-size: 9.5pt; margin-bottom: 3pt; }
+h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+p:has(> strong:only-child) { break-after: avoid; page-break-after: avoid; }

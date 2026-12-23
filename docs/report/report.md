@@ -1,35 +1,46 @@
 # Which sensor to trust, and when to send a field team: reliability-gated optical–SAR fusion for earthquake damage mapping (BRIGHT, Türkiye 2023)
 
-<div class="meta">
-Ismail Uçuran (26587009) · YZM5110 Multimodal Learning, Practical Project · December 2026<br>
-Code and results: <b>https://github.com/ismailucrn/yzm5110-practical</b> (tag <code>v1.0-submission</code>)<br>
-Every number in this report is generated from <code>results/*/</code> JSON files by <code>scripts/build_report.py</code>.
+<div class="authors">
+Ismail UÇURAN (26587009)<br>
+YZM5110 Multimodal Learning · Practical Project<br>
+23 December 2026
 </div>
 
-> **Summary.** We map building damage after the 6 February 2023 Kahramanmaraş earthquakes from a pre-event
-> optical image and a post-event SAR image, with building footprints known. A two-branch UNet gives each sensor
-> its own encoder (ResNet-34 for optical, EfficientNet-B2 for single-channel SAR) and fuses them with per-tile
-> weights from a small *reliability gate* fed with cheap quality signals. On the test
-> split the full model matches the early-fusion baseline on clean data ({{gated.clean:.3f}} vs
-> {{baseline.clean:.3f}} mIoU) and is more robust over 14 corruptions ({{gated.corr:.3f}} vs
-> {{baseline.corr:.3f}}), but the robustness comes from corruption **augmentation**: an ungated two-branch model
-> trained the same way does as well or slightly better ({{two_branch_aug.corr:.3f}}, within the seed spread). What the supervised gate adds is
-> *interpretability*: it moves to optical when SAR is missing (w<sub>opt</sub> = {{gated.w.sar_missing:.2f}}) and
-> to SAR when optical is missing ({{gated.w.optical_missing:.2f}}). The same explicit quality signals that drive
-> the gate give a **reason** for every building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
-> {{gated.missed_destroyed_caught_20:.0%}} of the destroyed buildings the model got wrong (random: 20 %).
-> With a ResNet-34 SAR branch (our earlier main model, {{gated_r34.clean:.3f}} / {{gated_r34.corr:.3f}}), a 3-seed ensemble raised both scores by about two points ({{gated_ens.clean:.3f}} / {{gated_ens.corr:.3f}}),
-> equally with or without the gate, and training 3× longer gave a similar gain at no extra inference cost
-> ({{gated_long.clean:.3f}} / {{gated_long.corr:.3f}}); combining both gives {{gated_long_ens.clean:.3f}} / {{gated_long_ens.corr:.3f}}.
-> A learned abstention score that also reads the quality signals turns the destroyed-class AURC from worse than
-> random into clearly better (§6). A SAR-preserving gate target, an optical fallback and a building-level loss did not help (§5.6).
-> Treating SAR with its own representation (§5.7): the two branches learn clearly different features (CKA
-> {{cka.gated_s0.deep:.2f}} at the deepest scale vs {{cka_pairs.gated.sar.deep:.2f}} between seeds of one branch); the SAR-specific
-> encoder of the main model is {{bench.gated.params_M:.0f}} M instead of {{bench.gated_r34.params_M:.0f}} M parameters at equal accuracy; a speckle-aware SAR input pipeline did **not** help on this pre-filtered
-> SAR; and a label-aware cross-modal loss learns embeddings that agree on intact ({{xm.clean.intact:.2f}}) and disagree on
-> destroyed buildings ({{xm.clean.destroyed:.2f}}), a readable damage cue, without raising mIoU.
+<div class="repobox">
+<b>Repository:</b> <code>https://github.com/ismailucrn/yzm5110-practical</code><br>
+Submitted version: tag <code>v1.1-submission</code>
+</div>
 
-## 1. Problem and user
+::: {.abstract}
+<p class="abstract-title">Abstract</p>
+
+We map building damage after the 6 February 2023 Kahramanmaraş earthquakes from a pre-event
+optical image and a post-event SAR image, with building footprints known. A two-branch UNet gives each sensor
+its own encoder (ResNet-34 for optical, EfficientNet-B2 for single-channel SAR) and fuses them with per-tile
+weights from a small *reliability gate* fed with cheap quality signals. On the test
+split the full model matches the early-fusion baseline on clean data ({{gated.clean:.3f}} vs
+{{baseline.clean:.3f}} mIoU) and is more robust over 14 corruptions ({{gated.corr:.3f}} vs
+{{baseline.corr:.3f}}), but the robustness comes from corruption **augmentation**: an ungated two-branch model
+trained the same way does as well or slightly better ({{two_branch_aug.corr:.3f}}, within the seed spread). What the supervised gate adds is
+*interpretability*: it moves to optical when SAR is missing (w<sub>opt</sub> = {{gated.w.sar_missing:.2f}}) and
+to SAR when optical is missing ({{gated.w.optical_missing:.2f}}). The same explicit quality signals that drive
+the gate give a **reason** for every building that the calibrated model sends to a field team. Flagging the 20 % least confident buildings catches
+{{gated.missed_destroyed_caught_20:.0%}} of the destroyed buildings the model got wrong (random: 20 %).
+With a ResNet-34 SAR branch (our earlier main model, {{gated_r34.clean:.3f}} / {{gated_r34.corr:.3f}}), a 3-seed ensemble raised both scores by about two points ({{gated_ens.clean:.3f}} / {{gated_ens.corr:.3f}}),
+equally with or without the gate, and training 3× longer gave a similar gain at no extra inference cost
+({{gated_long.clean:.3f}} / {{gated_long.corr:.3f}}); combining both gives {{gated_long_ens.clean:.3f}} / {{gated_long_ens.corr:.3f}}.
+A learned abstention score that also reads the quality signals turns the destroyed-class AURC from worse than
+random into clearly better (§6). A SAR-preserving gate target, an optical fallback and a building-level loss did not help (§5.6).
+Treating SAR with its own representation (§5.7): the two branches learn clearly different features (CKA
+{{cka.gated_s0.deep:.2f}} at the deepest scale vs {{cka_pairs.gated.sar.deep:.2f}} between seeds of one branch); the SAR-specific
+encoder of the main model is {{bench.gated.params_M:.0f}} M instead of {{bench.gated_r34.params_M:.0f}} M parameters at equal accuracy; a speckle-aware SAR input pipeline did **not** help on this pre-filtered
+SAR; and a label-aware cross-modal loss learns embeddings that agree on intact ({{xm.clean.intact:.2f}}) and disagree on
+destroyed buildings ({{xm.clean.destroyed:.2f}}), a readable damage cue, without raising mIoU.
+
+Every number in this report is generated from `results/*/` JSON files by `scripts/build_report.py`.
+:::
+
+## 1 Problem and user
 
 **User.** A search-and-rescue coordinator in the first 24–72 hours after an earthquake, who must decide which
 blocks to send teams to. Footprints are known from OSM or the cadastre, so the task is *damage
@@ -77,7 +88,7 @@ in every seed. S3: for the *destroyed* class, abstention clearly better than ran
 calibration error (ECE) under corruption. S5: the gate costs less than 10 % of inference time. Outcomes are
 in §7.
 
-## 2. Related work
+## 2 Related work
 
 **Dataset and benchmark.** BRIGHT [1] pairs pre-event Maxar optical images with post-event Capella/Umbra
 SAR at 0.3–1 m for 14 disasters; it is the data of the 2025 IEEE GRSS Data Fusion Contest. Its baselines
@@ -134,7 +145,7 @@ large-scale pre-training, which our hardware does not allow.
   and the cross-modal loss are tested as added rows against the same full model, with 3 seeds each, on the
   clean test set and the grid (§5.7), and the learned cross-modal similarity is read per damage class.
 
-## 3. Data
+## 3 Data
 
 We use the Türkiye 2023 subset of BRIGHT: 1,114 tiles of 1024 × 1024 px at 0.3–0.35 m, split with BRIGHT's
 `standard_ML` lists into 777 / 113 / 224 train / val / test tiles (`data/splits/`). Labels: 0 background,
@@ -172,7 +183,7 @@ removes a building from consideration, it orders blocks and flags uncertain buil
 and the final dispatch decision stays with the coordinator. The model is trained on one event and one region;
 it must not be deployed elsewhere without validation, and its failure modes (§6, §7) should be shown to users.
 
-## 4. Method
+## 4 Method
 
 **Baseline (I9).** Early fusion — BRIGHT's own UNet baseline [1] adapted to the footprint setting: optical (3)
 + SAR (1) + footprint (1) channels into one ImageNet-pretrained ResNet-34 UNet (`segmentation_models_pytorch`), loss cross-entropy + Lovász (as in BRIGHT), with
@@ -253,7 +264,7 @@ fusion), one for the other ablation rows. All configs are in `configs/final/`.
 inputs: SAR shift 2/4/8/16 px; speckle L = 8/4/2/1; optical missing; optical from another tile; SAR missing;
 optical clouds 10/30/50 %. Fourteen conditions plus clean.
 
-## 5. Results
+## 5 Results
 
 ### 5.1 Clean performance, unimodal models and ablations (I9–I11)
 
@@ -466,7 +477,7 @@ done before it reaches us.
   {{cka_pairs.gated.sar.second:.2f}} at the second. Separate encoders are not two copies of one image model: each branch
   learns features the other does not have, which is what the gate weighs.
 
-## 6. Error analysis (I14)
+## 6 Error analysis (I14)
 
 Test split, {{ea.n}} buildings; seed 0 for the seven models below, and seeds 0–2 for the same-augmentation models
 (both SAR encoders). Threshold and
@@ -566,7 +577,7 @@ smaller share of all misclassified destroyed buildings ({{doubt.gated.doubt.mean
 For the 5,000-iteration models the grid was re-run in a separate folder only to store per-building signals; their
 reported grids are unchanged.
 
-## 7. Limitations and conclusion
+## 7 Limitations and conclusion
 
 **Limitations.** (1) Seeds: three for key models, one for others; differences below one standard deviation
 are not claimed. (2) ~5,000 iterations instead of BRIGHT's 50,000, and Türkiye-only training (777 tiles):
@@ -612,27 +623,40 @@ S5 gate overhead below 10 %: met ({{bench.gated.gate_share:.1%}}).
 
 ## References
 
+::: {.refs}
 [1] H. Chen, J. Song, O. Dietrich, C. Broni-Bediako, W. Xuan, J. Wang, X. Shao, Y. Wei, J. Xia, C. Lan,
 K. Schindler, N. Yokoya. BRIGHT: a globally distributed multimodal building damage assessment dataset with
 very-high-resolution for all-weather disaster response. *Earth System Science Data* 17, 6217, 2025.
 arXiv:2501.06019.
+
 [2] H. Chen, H. Huang, H. Wang, et al. Advancing all-weather building damage mapping to the instance level:
 outcomes and insights from the 2026 BRIGHT Challenge. arXiv:2607.22746, 2026.
+
 [3] R. Zhu, X. Lan. Multimodal building damage assessment method fusing adaptive attention mechanism and
 state-space modeling. *Sensors* 26(2):638, 2026.
+
 [4] L. Russo, D. Tapete, S. L. Ullo, P. Gamba. A deep learning framework for rapid building damage detection
 through multimodal data fusion: application to the 2025 Myanmar earthquake. *ISPRS Annals* XI-3-2026, 927, 2026.
+
 [5] Z. Zhao, Y. Xu, A. Lu, C. Li, J. Tang. Towards robust optical–SAR object detection under missing
 modalities: a dynamic quality-aware fusion framework. arXiv:2512.22447.
+
 [6] M. Gonzalez-Calabuig, K.-H. Cohrs, V. Nedungadi, et al. SHRUG-FM: reliability-aware foundation models
 for Earth observation. arXiv:2511.10370.
+
 [7] B. L. C. Borges, B. M. Pacheco, D. Silva. Soft Dice Confidence: a near-optimal confidence estimator for
 selective prediction in semantic segmentation. arXiv:2402.10665.
+
 [8] A. Fuller, K. Millard, J. R. Green. CROMA: remote sensing representations with contrastive radar-optical
 masked autoencoders. *NeurIPS* 2023. arXiv:2311.00566.
+
 [9] Y. Wang, C. M. Albrecht, N. A. A. Braham, C. Liu, Z. Xiong, X. X. Zhu. Decoupling common and unique
 representations for multimodal self-supervised learning. *ECCV* 2024. arXiv:2309.05300.
+
 [10] J.-S. Lee. Digital image enhancement and noise filtering by use of local statistics. *IEEE TPAMI* 2(2):165–168, 1980.
+
 [11] R. Touzi, A. Lopes, P. Bousquet. A statistical and geometrical edge detector for SAR images. *IEEE TGRS*
 26(6):764–773, 1988.
+
 [12] S. Kornblith, M. Norouzi, H. Lee, G. Hinton. Similarity of neural network representations revisited. *ICML* 2019.
+:::

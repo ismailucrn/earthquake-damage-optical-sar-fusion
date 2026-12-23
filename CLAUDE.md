@@ -153,7 +153,7 @@ ve `docs/degradis_repo_check.md` tarihçe olarak kalır; yeni işte referans al�
   `Ismail Ucuran <89876113+ismailucrn@users.noreply.github.com>`
   (`git config user.name "Ismail Ucuran"` ve `git config user.email "89876113+ismailucrn@users.noreply.github.com"`).
   Commit mesajlarına `Co-Authored-By: Claude`, `Claude-Session` gibi Claude satırları **eklenmez**.
-- Milestone'larda (baseline sonucu, tam model sonucu, teslim) annotated tag: `m1-baseline`, `m2-gated`, `v1.0-submission`.
+- Milestone'larda (baseline sonucu, tam model sonucu, teslim) annotated tag: `m1-baseline`, `m2-gated`, `v1.0-submission`. 23 Aralık: rapor biçimi resmîleştirildi, teslim sürümü `v1.1-submission` (rapor bu etikete atıf yapar).
 - Veri, checkpoint (`*.pt`, `*.ckpt`), büyük `.npy` ve gizli anahtarlar commit'lenmez. `.gitignore`'a bak.
 - Ismail 17 Aralık'ta `main`'e doğrudan commit/push izni verdi. Bulut oturumları değişiklikleri kendi `claude/...` dalında
   test edip `main`'e fast-forward ile taşır; ayrı PR açmak gerekmiyor. Geçmiş yeniden yazılmaz, force-push yapılmaz.

@@ -416,10 +416,10 @@ const {{ chromium }} = require('playwright');
   const p = await b.newPage();
   await p.goto('file://{html}', {{ waitUntil: 'load' }});
   await p.pdf({{ path: '{pdf}', format: 'A4', printBackground: true,
-    margin: {{ top: '18mm', bottom: '18mm', left: '17mm', right: '17mm' }},
+    margin: {{ top: '22mm', bottom: '22mm', left: '22mm', right: '22mm' }},
     displayHeaderFooter: true, headerTemplate: '<span></span>',
-    footerTemplate: '<div style="font-size:8px;width:100%;text-align:center;color:#666">'
-      + '<span class="pageNumber"></span> / <span class="totalPages"></span></div>' }});
+    footerTemplate: '<div style="font-size:9px;width:100%;text-align:center;color:#000;'
+      + 'font-family:\\'Latin Modern Roman\\', serif"><span class="pageNumber"></span></div>' }});
   await b.close();
 }})();
 """
